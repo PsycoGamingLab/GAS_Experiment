@@ -22,6 +22,10 @@ class NETFRAMEWORK_API ANetworkingGameState : public AGameState
 	UPROPERTY(BlueprintAssignable)
 	FOnLobbyPlayerListChanged OnPlayerListChanged;
 	
+	//Verify if all players are ready
+	UFUNCTION(BlueprintCallable)
+	bool CheckAllPlayerReady();
+	
 
 	virtual void AddPlayerState(APlayerState* PlayerState) override;
 	virtual void RemovePlayerState(APlayerState* PlayerState) override;

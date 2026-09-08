@@ -9,8 +9,12 @@
 /**
  * 
  */
-UCLASS()
-class NETFRAMEWORK_API USettings : public UDeveloperSettings
+// NetFrameworkSettings.h — UDeveloperSettings, visibile in Project Settings > Plugins > NetFramework
+UCLASS(config = EditorPerProjectUserSettings, defaultconfig, meta = (DisplayName = "NetFramework"))
+class NETFRAMEWORK_API UNetFrameworkSettings : public UDeveloperSettings
 {
 	GENERATED_BODY()
+public:
+	UPROPERTY(EditAnywhere, config, Category = "PIE")
+	bool bAutoEnableSeamlessTravelInEditor = true;
 };

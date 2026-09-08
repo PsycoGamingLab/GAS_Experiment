@@ -20,6 +20,7 @@ void ANetworkPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
 void ANetworkPlayerState::OnRep_Ready() const
 {
 	OnLobbyPlayerStateChange.Broadcast(LobbyPlayerState);
+	
 }
 
 void ANetworkPlayerState::SetLobbyPlayerState(ELobbyPlayerState NewLobbyPlayerState)
