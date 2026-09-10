@@ -20,7 +20,8 @@ public class NetFramework : ModuleRules
                 "Engine",
                 "UMG",
                 "Slate",
-                "SlateCore"
+                "SlateCore",
+                "DeveloperSettings"
             }
         );
     }

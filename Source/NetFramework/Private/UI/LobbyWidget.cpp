@@ -25,7 +25,6 @@ void ULobbyWidget::RefreshPlayerList()
 	AGameStateBase* GS = GetWorld()->GetGameState();
 	if (!GS) return;
 
-	// Rimuovi le righe di chi e' uscito
 	for (auto It = RowWidgets.CreateIterator(); It; ++It)
 	{
 		if (!It->Key.IsValid() || !GS->PlayerArray.Contains(It->Key.Get()))
@@ -34,7 +33,7 @@ void ULobbyWidget::RefreshPlayerList()
 			It.RemoveCurrent();
 		}
 	}
-	// Aggiungi una riga per ogni nuovo giocatore, riusando quelle esistenti
+
 	for (APlayerState* PS : GS->PlayerArray)
 	{
 		if (!RowWidgets.Contains(PS))
@@ -49,5 +48,5 @@ void ULobbyWidget::RefreshPlayerList()
 
 void ULobbyWidget::OnAnyPlayerStateChanged(ELobbyPlayerState NewState)
 {
-	// Qui aggiorni solo la riga di QUEL giocatore, non tutta la lista
+
 }

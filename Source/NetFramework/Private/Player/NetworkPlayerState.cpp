@@ -2,7 +2,7 @@
 
 
 #include "Player/NetworkPlayerState.h"
-
+#include "Game/NetworkingGameState.h"
 #include "Net/UnrealNetwork.h"
 
 void ANetworkPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -27,9 +27,12 @@ void ANetworkPlayerState::SetLobbyPlayerState(ELobbyPlayerState NewLobbyPlayerSt
 {
 	if (HasAuthority())
 	{
-		if (LobbyPlayerState == NewLobbyPlayerState) return;
 		LobbyPlayerState = NewLobbyPlayerState;
 		OnRep_Ready();
+		if (ANetworkingGameState* NGS =Cast<ANetworkingGameState>(GetWorld()->GetGameState()))
+		{
+			NGS->OnPlayerReadyChanged();
+		}
 		return;
 	}
 	ServerSetLobbyPlayerState(NewLobbyPlayerState);

@@ -1,6 +1,6 @@
 ﻿#include "NetFramework.h"
 
-#include "Settings.h"
+#include "NetFrameworkModuleSettings.h"
 #include "HAL/IConsoleManager.h"
 
 #define LOCTEXT_NAMESPACE "FNetFrameworkModule"

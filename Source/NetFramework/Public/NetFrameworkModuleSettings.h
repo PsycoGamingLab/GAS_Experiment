@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DeveloperSettings.h"
-#include "Settings.generated.h"
+#include "NetFrameworkModuleSettings.generated.h"
 
 /**
  * 

@@ -29,6 +29,7 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	UScrollBox* PlayerListBox;
 public:
+
 	virtual void NativeConstruct() override;
 	
 	UFUNCTION()

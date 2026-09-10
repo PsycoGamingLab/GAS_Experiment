@@ -2,7 +2,15 @@
 
 #include "Game/NetworkingGameState.h"
 
+#include "Net/UnrealNetwork.h"
 #include "Player/NetworkPlayerState.h"
+
+void ANetworkingGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(ANetworkingGameState, CountdownEndTime);
+	DOREPLIFETIME(ANetworkingGameState, bCountdownActive);
+}
 
 bool ANetworkingGameState::CheckAllPlayerReady()
 {
@@ -11,10 +19,58 @@ bool ANetworkingGameState::CheckAllPlayerReady()
 	
 	for (auto Player : PlayerArray)
 	{
-		if (Cast<ANetworkPlayerState>(Player)->LobbyPlayerState != ELobbyPlayerState::EReady)
+		ANetworkPlayerState* PS =Cast<ANetworkPlayerState>(Player);
+		if (!PS || PS->LobbyPlayerState != ELobbyPlayerState::EReady)
+		{
+			UE_LOG(LogTemp,Warning,TEXT("ANetworkingGameState - All player ready FALSE"))
 			return false;
+		}
 	}
+	UE_LOG(LogTemp,Warning,TEXT("ANetworkingGameState - All player ready TRUE"))
 	return true;
+}
+
+void ANetworkingGameState::StartCountdown(float Duration)
+{
+	if (!HasAuthority()) return;
+
+	CountdownEndTime = GetServerWorldTimeSeconds() + Duration;
+	bCountdownActive = true;
+
+	GetWorldTimerManager().SetTimer(CountdownTimerHandle, this, &ANetworkingGameState::OnCountdownFinished, Duration, false);
+}
+
+void ANetworkingGameState::CancelCountdown()
+{
+	if (!HasAuthority()) return;
+
+	bCountdownActive = false;
+	CountdownEndTime = 0.f;
+	
+	GetWorldTimerManager().ClearTimer(CountdownTimerHandle);
+}
+
+float ANetworkingGameState::GetRemainingCountdownTime() const
+{
+	return FMath::Max(0.f, CountdownEndTime - GetServerWorldTimeSeconds());
+}
+
+void ANetworkingGameState::OnCountdownFinished()
+{
+}
+
+void ANetworkingGameState::OnPlayerReadyChanged()
+{
+	if (!HasAuthority()) return;
+
+	if (CheckAllPlayerReady())
+	{
+		StartCountdown(CountdownDuration);
+	}
+	else if (bCountdownActive)
+	{
+		CancelCountdown();
+	}
 }
 
 void ANetworkingGameState::AddPlayerState(APlayerState* PlayerState)
