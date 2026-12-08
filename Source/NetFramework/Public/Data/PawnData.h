@@ -23,7 +23,10 @@ public:
 	TSubclassOf<APawn> PawnClass;
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Networking|Pawn")
-	FString PawnName;
+	FName PawnName;
+	
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Networking|Pawn")
+	TSoftObjectPtr<UAnimationAsset> IdleAnimation;
 	
 	
 	// // Ability sets to grant to this pawn's ability system.

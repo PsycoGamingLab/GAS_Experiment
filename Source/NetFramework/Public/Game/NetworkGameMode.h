@@ -13,4 +13,12 @@ UCLASS()
 class NETFRAMEWORK_API ANetworkGameMode : public AGameMode
 {
 	GENERATED_BODY()
+	
+	public:
+	
+	ANetworkGameMode();
+	
+	protected:
+	virtual void GetSeamlessTravelActorList(bool bToTransition, TArray<AActor*>& ActorList) override;
+	virtual void HandleSeamlessTravelPlayer(AController*& C) override;
 };
