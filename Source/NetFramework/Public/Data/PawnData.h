@@ -26,6 +26,9 @@ public:
 	FName PawnName;
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Networking|Pawn")
+	UTexture2D* Portrait;
+	
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Networking|Pawn")
 	TSoftObjectPtr<UAnimationAsset> IdleAnimation;
 	
 	
