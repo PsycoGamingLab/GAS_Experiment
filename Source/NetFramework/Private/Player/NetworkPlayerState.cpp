@@ -3,6 +3,7 @@
 
 #include "Player/NetworkPlayerState.h"
 #include "Game/NetworkingGameState.h"
+#include "Data/PawnData.h"
 #include "Net/UnrealNetwork.h"
 
 void ANetworkPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -37,18 +38,34 @@ void ANetworkPlayerState::SetLobbyPlayerState(ELobbyPlayerState NewLobbyPlayerSt
 	ServerSetLobbyPlayerState(NewLobbyPlayerState);	
 }
 
+void ANetworkPlayerState::ServerSetSelectedClass_Implementation(const UPawnData* PawnData)
+{
+	SetSelectedClass(PawnData);
+}
+
 void ANetworkPlayerState::CopyProperties(APlayerState* PlayerState)
 {
 	Super::CopyProperties(PlayerState);
-	
+
 	if (IsValid(PlayerState))
-	{	
+	{
 		if (ANetworkPlayerState* NetworkPlayerState = Cast<ANetworkPlayerState>(PlayerState))
 		{
 			NetworkPlayerState->SetSelectedClass(SelectedClass);
 		}
 	}	
 }
+
+void ANetworkPlayerState::SetSelectedClass(const UPawnData* PawnData)
+{
+	if (HasAuthority())
+	{
+		SelectedClass = PawnData;
+		return;
+	}
+	ServerSetSelectedClass(PawnData);
+}
+
 
 void ANetworkPlayerState::ServerSetLobbyPlayerState_Implementation(ELobbyPlayerState NewLobbyPlayerState)
 {

@@ -30,6 +30,12 @@ void ALobbyPlayerController::OnUnPossess()
 	ApplyPreviewViewTarget();
 }
 
+void ALobbyPlayerController::OnRep_PlayerState()
+{
+	Super::OnRep_PlayerState();
+	OnPLayerStateReady.Broadcast();
+}
+
 void ALobbyPlayerController::ReceivedPlayer()
 {
 	Super::ReceivedPlayer();

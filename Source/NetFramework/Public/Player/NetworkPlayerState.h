@@ -35,19 +35,25 @@ public:
 	UFUNCTION(Server,Reliable, Category = "Networking|Pawn")
 	void ServerSetLobbyPlayerState(ELobbyPlayerState NewLobbyPlayerState);
 	
+	UFUNCTION(Server,Reliable, Category = "Networking|Pawn")
+	void ServerSetSelectedClass(const UPawnData* PawnData);
+
+	UFUNCTION(BlueprintCallable, Category = "Networking|Pawn")
+	void SetSelectedClass(const UPawnData* PawnData);
+	
 	UPROPERTY(BlueprintAssignable)
 	FOnLobbyPlayerStateChange OnLobbyPlayerStateChange;
 	
 	UFUNCTION(BlueprintCallable, Category = "Networking|Pawn")
-	UPawnData* GetSelectedClass(){return SelectedClass;}
+	const UPawnData* GetSelectedClass() const {return SelectedClass;}
 	
-	UFUNCTION(BlueprintCallable, Category = "Networking|Pawn")
-	void SetSelectedClass(UPawnData* PawnData){SelectedClass = PawnData;}
+
+
 	
 	protected:
 	virtual void CopyProperties(APlayerState* PlayerState) override;
 	
 private:
 	UPROPERTY()
-	UPawnData* SelectedClass;
+	const UPawnData* SelectedClass;
 };
