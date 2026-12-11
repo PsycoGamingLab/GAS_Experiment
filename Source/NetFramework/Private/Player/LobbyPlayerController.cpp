@@ -51,7 +51,7 @@ void ALobbyPlayerController::ReceivedPlayer()
 	SpawnedStage = Stage;
 	SetViewTargetWithBlend(Stage, 0.3f, VTBlend_Linear, 0.f, true);
 
-	// Rete di sicurezza: se qualcun altro cambia il view target subito dopo (GameMode, spawn pawn, ecc.), lo riapplichiamo
+	//TO DO: Change and remove timer
 	FTimerHandle Handle;
 	GetWorldTimerManager().SetTimer(Handle, this, &ALobbyPlayerController::ApplyPreviewViewTarget, 0.5f, false);
 }

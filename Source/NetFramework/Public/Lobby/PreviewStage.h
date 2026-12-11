@@ -3,9 +3,11 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Data/PawnData.h"
 #include "GameFramework/Actor.h"
 #include "PreviewStage.generated.h"
 
+struct FStreamableHandle;
 class UCameraComponent;
 
 UCLASS()
@@ -18,39 +20,45 @@ public:
 	APreviewStage();
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "PreviewStage")
+	UPawnData* StartPawnData;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "PreviewStage")
 	USkeletalMeshComponent* SkeletalMeshComponent;
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "PreviewStage")
 	UCameraComponent* PreviewStageCameraComponent;
 
-	/** Luce principale (spot dall'alto-fronte) */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "PreviewStage|Lighting")
 	TObjectPtr<class USpotLightComponent> KeyLight;
 
-	/** Luce di taglio da dietro, crea il contorno luminoso nella nebbia */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "PreviewStage|Lighting")
 	TObjectPtr<class USpotLightComponent> RimLight;
 
-	/** Luce morbida di riempimento */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "PreviewStage|Lighting")
 	TObjectPtr<class UPointLightComponent> FillLight;
 
-	/** Sfera invertita attorno al personaggio. Assegna in BP un materiale nebbia/gradiente (Unlit/Translucent). Nascosta finche' non ha un materiale. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "PreviewStage|Fog")
 	TObjectPtr<class UStaticMeshComponent> FogSphere;
 
-	/** Materiale della sfera di nebbia (impostabile nel BP) */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "PreviewStage|Fog")
 	TObjectPtr<class UMaterialInterface> FogSphereMaterial;
 
 	virtual void BeginPlay() override;
 
-	UFUNCTION()
+	UFUNCTION(BLueprintCallable, Category = "PreviewStage")
 	void ShowPreview(class UPawnData* PawnData);
+	
+	UFUNCTION(BLueprintCallable, Category = "PreviewStage")
+	void StartShowPreview();
+	
+	UFUNCTION(BLueprintCallable, Category = "PreviewStage")
+	UPawnData* GetSelectedClass(){return CurrentPawnData;}
 	
 private:
 	UPROPERTY()
 	UPawnData* CurrentPawnData;
+	
+	// Non-UObject type: no UPROPERTY
+	TSharedPtr<struct FStreamableHandle> IdleAnimHandle;
 	
 
 };

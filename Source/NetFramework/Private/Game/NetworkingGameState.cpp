@@ -2,8 +2,10 @@
 
 #include "Game/NetworkingGameState.h"
 
+#include "Game/NetworkGameMode.h"
 #include "Net/UnrealNetwork.h"
 #include "Player/NetworkPlayerState.h"
+
 
 void ANetworkingGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
@@ -57,6 +59,17 @@ float ANetworkingGameState::GetRemainingCountdownTime() const
 
 void ANetworkingGameState::OnCountdownFinished()
 {
+	if (!HasAuthority()) return;
+
+	bCountdownActive = false;
+
+	// Ricontrolla, nel caso qualcuno sia uscito o non sia più ready
+	if (!CheckAllPlayerReady()) return;
+	
+	if (ANetworkGameMode* GM = GetWorld()->GetAuthGameMode<ANetworkGameMode>())
+	{
+		GM->StartMatchTraveler();
+	}
 }
 
 void ANetworkingGameState::OnPlayerReadyChanged()

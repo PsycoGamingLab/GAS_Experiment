@@ -37,4 +37,17 @@ public:
 	
 	UPROPERTY(BlueprintAssignable)
 	FOnLobbyPlayerStateChange OnLobbyPlayerStateChange;
+	
+	UFUNCTION(BlueprintCallable, Category = "Networking|Pawn")
+	UPawnData* GetSelectedClass(){return SelectedClass;}
+	
+	UFUNCTION(BlueprintCallable, Category = "Networking|Pawn")
+	void SetSelectedClass(UPawnData* PawnData){SelectedClass = PawnData;}
+	
+	protected:
+	virtual void CopyProperties(APlayerState* PlayerState) override;
+	
+private:
+	UPROPERTY()
+	UPawnData* SelectedClass;
 };

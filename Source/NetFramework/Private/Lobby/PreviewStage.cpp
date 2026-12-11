@@ -106,27 +106,31 @@ void APreviewStage::BeginPlay()
 	}
 }
 
-void APreviewStage::ShowPreview(class UPawnData* PawnData)
+void APreviewStage::StartShowPreview()
 {
-	if (PawnData == nullptr || PawnData->IdleAnimation == nullptr) return;
-	
-	CurrentPawnData = PawnData;
-	
-	UAssetManager::GetStreamableManager().RequestAsyncLoad(
-		PawnData->IdleAnimation.ToSoftObjectPath(),
-		FStreamableDelegate::CreateLambda([this, HandlePtr = MakeShared<TSharedPtr<FStreamableHandle>>(),PawnData]()
-		{
-			// Runs when loading finishes
-			// Access loaded assets via GetLoadedAsset() / GetLoadedAssets()
-			if (SkeletalMeshComponent == nullptr) return;
-			if (PawnData == CurrentPawnData)
-			{
-				SkeletalMeshComponent->SetAnimationMode(EAnimationMode::AnimationSingleNode);
-				SkeletalMeshComponent->PlayAnimation(PawnData->IdleAnimation.Get(), true);
-			}
-		})				
-	);
+	ShowPreview(StartPawnData);
 }
 
+void APreviewStage::ShowPreview(UPawnData* PawnData)
+{
+	if (PawnData == nullptr || PawnData->IdleAnimation.IsNull()) return;
 
+	CurrentPawnData = PawnData;
 
+	// Cancella la richiesta precedente se l'utente cambia personaggio velocemente
+	if (IdleAnimHandle.IsValid()) { IdleAnimHandle->CancelHandle(); }
+
+	IdleAnimHandle = UAssetManager::GetStreamableManager().RequestAsyncLoad(
+		PawnData->IdleAnimation.ToSoftObjectPath(),
+		FStreamableDelegate::CreateWeakLambda(this, [this, WeakData = TWeakObjectPtr<UPawnData>(PawnData)]()
+		{
+			UPawnData* Data = WeakData.Get();
+			if (!SkeletalMeshComponent || !Data || Data != CurrentPawnData) return;
+
+			if (UAnimationAsset* Anim = Data->IdleAnimation.Get())
+			{
+				SkeletalMeshComponent->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+				SkeletalMeshComponent->PlayAnimation(Anim, true);
+			}
+		}));
+}

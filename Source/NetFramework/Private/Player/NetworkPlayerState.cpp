@@ -19,8 +19,7 @@ void ANetworkPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
 
 void ANetworkPlayerState::OnRep_Ready() const
 {
-	OnLobbyPlayerStateChange.Broadcast(LobbyPlayerState);
-	
+	OnLobbyPlayerStateChange.Broadcast(LobbyPlayerState);	
 }
 
 void ANetworkPlayerState::SetLobbyPlayerState(ELobbyPlayerState NewLobbyPlayerState)
@@ -35,8 +34,20 @@ void ANetworkPlayerState::SetLobbyPlayerState(ELobbyPlayerState NewLobbyPlayerSt
 		}
 		return;
 	}
-	ServerSetLobbyPlayerState(NewLobbyPlayerState);
+	ServerSetLobbyPlayerState(NewLobbyPlayerState);	
+}
+
+void ANetworkPlayerState::CopyProperties(APlayerState* PlayerState)
+{
+	Super::CopyProperties(PlayerState);
 	
+	if (IsValid(PlayerState))
+	{	
+		if (ANetworkPlayerState* NetworkPlayerState = Cast<ANetworkPlayerState>(PlayerState))
+		{
+			NetworkPlayerState->SetSelectedClass(SelectedClass);
+		}
+	}	
 }
 
 void ANetworkPlayerState::ServerSetLobbyPlayerState_Implementation(ELobbyPlayerState NewLobbyPlayerState)

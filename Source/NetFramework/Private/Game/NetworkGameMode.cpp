@@ -8,6 +8,11 @@ ANetworkGameMode::ANetworkGameMode()
 	bUseSeamlessTravel = true;
 }
 
+void ANetworkGameMode::StartMatchTraveler()
+{
+	GetWorld()->ServerTravel(TEXT("/Game/Maps/TestGamePlay_LV?listen"));
+}
+
 void ANetworkGameMode::GetSeamlessTravelActorList(bool bToTransition, TArray<AActor*>& ActorList)
 {
 	Super::GetSeamlessTravelActorList(bToTransition, ActorList);

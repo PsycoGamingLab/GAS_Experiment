@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
+#include "Lobby/PreviewStage.h"
 #include "LobbyPlayerController.generated.h"
 
 class APreviewStage;
@@ -20,7 +21,9 @@ class NETFRAMEWORK_API ALobbyPlayerController : public APlayerController
 	TSubclassOf<APreviewStage> PreviewStage;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly,Category="PreviewStage")
 	FTransform PreviewStageTransform;
-
+	
+	UFUNCTION(BlueprintCallable, Category = "PreviewStage")
+	APreviewStage* GetPreviewSpawnedStage() {return SpawnedStage;}
 	
 	
 	ALobbyPlayerController();
