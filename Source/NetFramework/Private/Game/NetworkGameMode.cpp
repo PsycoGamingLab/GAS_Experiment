@@ -13,7 +13,7 @@ UClass* ANetworkGameMode::GetDefaultPawnClassForController_Implementation(AContr
 		{
 			if (const UPawnData* Data = PS->GetSelectedClass())
 			{
-				// PawnClass e' soft: si carica solo la classe del personaggio scelto, solo sul server, al momento dello spawn
+				// PawnClass is soft: only the chosen character class is loaded, on the server only, at spawn time
 				if (UClass* Loaded = Data->PawnClass.LoadSynchronous())
 				{
 					return Loaded;
@@ -21,8 +21,24 @@ UClass* ANetworkGameMode::GetDefaultPawnClassForController_Implementation(AContr
 			}
 		}
 	}
-	// Nessuna selezione (es. PIE diretto sulla mappa di gioco): fallback al DefaultPawnClass del GameMode
+	// No selection (e.g. PIE started directly on the gameplay map): fall back to the GameMode DefaultPawnClass
 	return Super::GetDefaultPawnClassForController_Implementation(InController);
+}
+
+bool ANetworkGameMode::IsPawnDataSelectable(const UPawnData* PawnData) const
+{
+	if (!IsValid(PawnData)) return false;
+
+	// No restriction configured: every existing PawnData asset can be selected
+	if (SelectablePawnData.IsEmpty()) return true;
+
+	// Compare by asset path so the soft entries are never loaded here
+	const FSoftObjectPath RequestedPath(PawnData);
+	for (const TSoftObjectPtr<UPawnData>& AllowedPawnData : SelectablePawnData)
+	{
+		if (AllowedPawnData.ToSoftObjectPath() == RequestedPath) return true;
+	}
+	return false;
 }
 
 ANetworkGameMode::ANetworkGameMode()
