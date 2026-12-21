@@ -9,6 +9,8 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/SkeletalMesh.h"
+#include "Animation/AnimationAsset.h"
 #include "Materials/MaterialInterface.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Data/PawnData.h"
@@ -113,24 +115,81 @@ void APreviewStage::StartShowPreview()
 
 void APreviewStage::ShowPreview(UPawnData* PawnData)
 {
-	if (PawnData == nullptr || PawnData->IdleAnimation.IsNull()) return;
+	if (PawnData == nullptr) return;
 
 	CurrentPawnData = PawnData;
 
 	// Cancella la richiesta precedente se l'utente cambia personaggio velocemente
-	if (IdleAnimHandle.IsValid()) { IdleAnimHandle->CancelHandle(); }
+	if (PreviewHandle.IsValid()) { PreviewHandle->CancelHandle(); }
 
-	IdleAnimHandle = UAssetManager::GetStreamableManager().RequestAsyncLoad(
-		PawnData->IdleAnimation.ToSoftObjectPath(),
+	TArray<FSoftObjectPath> Paths;
+	PawnData->GetPreviewAssetPaths(Paths);
+	if (Paths.IsEmpty()) return;
+
+	// Si caricano solo mesh, materiali e idle: mai la classe del pawn
+	PreviewHandle = UAssetManager::GetStreamableManager().RequestAsyncLoad(
+		Paths,
 		FStreamableDelegate::CreateWeakLambda(this, [this, WeakData = TWeakObjectPtr<UPawnData>(PawnData)]()
 		{
-			UPawnData* Data = WeakData.Get();
-			if (!SkeletalMeshComponent || !Data || Data != CurrentPawnData) return;
-
-			if (UAnimationAsset* Anim = Data->IdleAnimation.Get())
-			{
-				SkeletalMeshComponent->SetAnimationMode(EAnimationMode::AnimationSingleNode);
-				SkeletalMeshComponent->PlayAnimation(Anim, true);
-			}
+			const UPawnData* Data = WeakData.Get();
+			if (!Data || Data != CurrentPawnData) return;
+			ApplyPreview(Data);
 		}));
+}
+
+void APreviewStage::ClearExtraParts()
+{
+	for (USkeletalMeshComponent* Comp : ExtraPartComponents)
+	{
+		if (Comp) { Comp->DestroyComponent(); }
+	}
+	ExtraPartComponents.Reset();
+}
+
+void APreviewStage::ApplyPreview(const UPawnData* Data)
+{
+	if (!SkeletalMeshComponent) return;
+
+	ClearExtraParts();
+
+	auto ApplyMaterials = [](USkeletalMeshComponent* Comp, const FPawnPreviewPart& Part)
+	{
+		for (int32 i = 0; i < Part.MaterialOverrides.Num(); ++i)
+		{
+			if (UMaterialInterface* Mat = Part.MaterialOverrides[i].Get())
+			{
+				Comp->SetMaterial(i, Mat);
+			}
+		}
+	};
+
+	for (int32 i = 0; i < Data->PreviewParts.Num(); ++i)
+	{
+		const FPawnPreviewPart& Part = Data->PreviewParts[i];
+		USkeletalMesh* Mesh = Part.Mesh.Get();
+		if (!Mesh) continue;
+
+		if (i == 0)
+		{
+			// Il primo pezzo e' il leader (scheletro principale)
+			SkeletalMeshComponent->SetSkeletalMesh(Mesh);
+			ApplyMaterials(SkeletalMeshComponent, Part);
+			continue;
+		}
+
+		USkeletalMeshComponent* Extra = NewObject<USkeletalMeshComponent>(this);
+		Extra->SetupAttachment(SkeletalMeshComponent);
+		Extra->SetSkeletalMesh(Mesh);
+		Extra->SetLightingChannels(false, true, false);
+		Extra->RegisterComponent();
+		Extra->SetLeaderPoseComponent(SkeletalMeshComponent);
+		ApplyMaterials(Extra, Part);
+		ExtraPartComponents.Add(Extra);
+	}
+
+	if (UAnimationAsset* Anim = Data->IdleAnimation.Get())
+	{
+		SkeletalMeshComponent->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+		SkeletalMeshComponent->PlayAnimation(Anim, true);
+	}
 }

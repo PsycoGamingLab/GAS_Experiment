@@ -6,7 +6,7 @@
 
 ALobbyPlayerController::ALobbyPlayerController()
 {
-	// Evita che il PlayerCameraManager riporti la vista sul controller/pawn dopo il nostro SetViewTarget
+	// Prevent the PlayerCameraManager from moving the view back to the controller/pawn after our SetViewTarget
 	bAutoManageActiveCameraTarget = false;
 }
 
@@ -50,8 +50,18 @@ void ALobbyPlayerController::ReceivedPlayer()
 	}
 	SpawnedStage = Stage;
 	SetViewTargetWithBlend(Stage, 0.3f, VTBlend_Linear, 0.f, true);
+}
 
-	//TO DO: Change and remove timer
-	FTimerHandle Handle;
-	GetWorldTimerManager().SetTimer(Handle, this, &ALobbyPlayerController::ApplyPreviewViewTarget, 0.5f, false);
+void ALobbyPlayerController::AcknowledgePossession(APawn* PossessedPawn)
+{
+	Super::AcknowledgePossession(PossessedPawn);
+	// Owning client: the pawn is now possessed locally, restore the preview view target.
+	ApplyPreviewViewTarget();
+}
+
+void ALobbyPlayerController::OnRep_Pawn()
+{
+	Super::OnRep_Pawn();
+	// Client: the replicated pawn changed, restore the preview view target.
+	ApplyPreviewViewTarget();
 }

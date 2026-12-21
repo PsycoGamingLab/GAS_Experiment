@@ -57,8 +57,14 @@ private:
 	UPROPERTY()
 	UPawnData* CurrentPawnData;
 	
-	// Non-UObject type: no UPROPERTY
-	TSharedPtr<struct FStreamableHandle> IdleAnimHandle;
-	
+	// Additional character parts in the preview (the first part uses SkeletalMeshComponent)
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<USkeletalMeshComponent>> ExtraPartComponents;
+
+	void ApplyPreview(const UPawnData* Data);
+	void ClearExtraParts();
+
+	// Non-UObject type: no UPROPERTY. Keeps the current preview assets alive.
+	TSharedPtr<struct FStreamableHandle> PreviewHandle;
 
 };

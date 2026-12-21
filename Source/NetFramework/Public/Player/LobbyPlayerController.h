@@ -35,7 +35,9 @@ class NETFRAMEWORK_API ALobbyPlayerController : public ANetworkPlayerController
 
 	virtual void OnPossess(APawn* InPawn) override;
 	virtual void OnUnPossess() override;
-	
+	virtual void AcknowledgePossession(APawn* PossessedPawn) override;
+	virtual void OnRep_Pawn() override;
+
 private:
 	bool bPreviewStageInitialized = false;
 
