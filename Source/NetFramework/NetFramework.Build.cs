@@ -10,6 +10,9 @@ public class NetFramework : ModuleRules
             new string[]
             {
                 "Core",
+                "CommonUI",
+                "GameplayTags",
+                "NetSession",
             }
         );
 
@@ -19,6 +22,7 @@ public class NetFramework : ModuleRules
                 "CoreUObject",
                 "Engine",
                 "UMG",
+                "CommonInput",
                 "Slate",
                 "SlateCore",
                 "DeveloperSettings"

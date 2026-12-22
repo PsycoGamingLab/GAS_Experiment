@@ -60,3 +60,10 @@ void ANetworkGameMode::HandleSeamlessTravelPlayer(AController*& C)
 {
 	Super::HandleSeamlessTravelPlayer(C);
 }
+
+bool ANetworkGameMode::ShouldSpawnAtStartSpot(AController* Player)
+{
+	// Start spots assigned during seamless travel are picked before any pawn exists, so two players can share one.
+	// Returning false makes the spot be chosen at spawn time, when the pawns already spawned occupy theirs.
+	return false;
+}

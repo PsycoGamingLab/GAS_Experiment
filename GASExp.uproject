@@ -42,6 +42,18 @@
 		{
 			"Name": "AllToolsets",
 			"Enabled": true
+		},
+		{
+			"Name": "AnimGen",
+			"Enabled": true
+		},
+		{
+			"Name": "AnimGenOffline",
+			"Enabled": true
+		},
+		{
+			"Name": "Kimodo",
+			"Enabled": true
 		}
 	]
 }

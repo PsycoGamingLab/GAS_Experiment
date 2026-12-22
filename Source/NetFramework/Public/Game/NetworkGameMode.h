@@ -36,4 +36,5 @@ protected:
 	virtual UClass* GetDefaultPawnClassForController_Implementation(AController* InController) override;
 	virtual void GetSeamlessTravelActorList(bool bToTransition, TArray<AActor*>& ActorList) override;
 	virtual void HandleSeamlessTravelPlayer(AController*& C) override;
+	virtual bool ShouldSpawnAtStartSpot(AController* Player) override;
 };
