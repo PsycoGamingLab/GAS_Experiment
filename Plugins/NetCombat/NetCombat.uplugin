@@ -1,0 +1,22 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Net Combat",
+	"Description": "Ability link for pawns and predicted multiplayer projectile launcher built on GAS.",
+	"Category": "Networking",
+	"CanContainContent": false,
+	"Modules": [
+		{
+			"Name": "NetCombat",
+			"Type": "Runtime",
+			"LoadingPhase": "PreDefault"
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "GameplayAbilities",
+			"Enabled": true
+		}
+	]
+}

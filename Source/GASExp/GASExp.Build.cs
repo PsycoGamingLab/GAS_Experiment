@@ -23,7 +23,9 @@ public class GASExp : ModuleRules
 			"Slate",
 			"GameplayAbilities",
 			"GameplayTags",
-			"GameplayTasks"
+			"GameplayTasks",
+			"NetFramework",
+			"NetCombat"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] { });

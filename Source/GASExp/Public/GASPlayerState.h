@@ -5,14 +5,14 @@
 #include "CoreMinimal.h"
 #include "AbilitySystemInterface.h"
 #include "AbilitySystem/Attributes/VitalAttributeSet.h"
-#include "GameFramework/PlayerState.h"
+#include "Player/NetworkPlayerState.h"
 #include "GASPlayerState.generated.h"
 
 /**
- * 
+ * Shared networking PlayerState extended with the AbilitySystemComponent and attribute sets
  */
 UCLASS()
-class GASEXP_API AGASPlayerState : public APlayerState, public IAbilitySystemInterface
+class GASEXP_API AGASPlayerState : public ANetworkPlayerState, public IAbilitySystemInterface
 {
 	GENERATED_BODY()
 public:

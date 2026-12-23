@@ -13,8 +13,8 @@ class UAnimationAsset;
 class UTexture2D;
 
 /**
- * Un pezzo visivo del personaggio mostrato nel Preview Stage (corpo, testa, capelli, vestiti...).
- * Tutto soft: il PawnData resta leggero e gli asset vengono caricati solo quando servono.
+ * A visual piece of the character shown in the Preview Stage (body, head, hair, clothes...).
+ * Everything is soft: the PawnData stays light and assets are loaded only when needed.
  */
 USTRUCT(BlueprintType)
 struct NETFRAMEWORK_API FPawnPreviewPart
@@ -24,15 +24,15 @@ struct NETFRAMEWORK_API FPawnPreviewPart
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Networking|Preview")
 	TSoftObjectPtr<USkeletalMesh> Mesh;
 
-	// Opzionale: sovrascrive i materiali dello slot (indice = indice slot della mesh)
+	// Optional: overrides the slot materials (index = mesh material slot index)
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Networking|Preview")
 	TArray<TSoftObjectPtr<UMaterialInterface>> MaterialOverrides;
 };
 
 /**
- * Data asset che descrive un pawn selezionabile.
- * Contiene SOLO riferimenti soft: caricare il PawnData (lobby, liste UI) non carica
- * il Blueprint del character ne' i suoi componenti.
+ * Data asset describing a selectable pawn.
+ * The pawn references are soft: loading the PawnData (lobby, UI lists) does not load
+ * the character Blueprint or its components.
  */
 UCLASS( BlueprintType, Const, Meta = (DisplayName = "Pawn Data", ShortTooltip = "Data asset used to define a Pawn."))
 class NETFRAMEWORK_API UPawnData : public UPrimaryDataAsset
@@ -40,26 +40,26 @@ class NETFRAMEWORK_API UPawnData : public UPrimaryDataAsset
 	GENERATED_BODY()
 
 public:
-	// Classe del pawn da spawnare in gioco. SOFT: viene caricata solo dal server quando serve (spawn).
+	// Pawn class to spawn in game. SOFT: loaded only by the server when needed (spawn).
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Networking|Pawn")
 	TSoftClassPtr<APawn> PawnClass;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Networking|Pawn")
-	FName PawnName;
+	FText PawnName;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Networking|Pawn")
 	UTexture2D* Portrait;
 
 	// --- Preview (lobby) ---
-	// Descrizione leggera del solo aspetto del personaggio, usata dal Preview Stage al posto della classe pawn.
-	// Il primo elemento e' il pezzo "leader" (scheletro principale): gli altri seguono la sua animazione.
+	// Light description of the character appearance only, used by the Preview Stage instead of the pawn class.
+	// The first element is the "leader" piece (main skeleton): the others follow its animation.
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Networking|Preview")
 	TArray<FPawnPreviewPart> PreviewParts;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Networking|Preview")
 	TSoftObjectPtr<UAnimationAsset> IdleAnimation;
 
-	// Tutti gli asset da caricare per mostrare la preview
+	// All the assets to load to show the preview
 	void GetPreviewAssetPaths(TArray<FSoftObjectPath>& OutPaths) const;
 
 

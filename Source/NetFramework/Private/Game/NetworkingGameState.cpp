@@ -63,7 +63,7 @@ void ANetworkingGameState::OnCountdownFinished()
 
 	bCountdownActive = false;
 
-	// Ricontrolla, nel caso qualcuno sia uscito o non sia più ready
+	// Check again, in case someone left or is no longer ready
 	if (!CheckAllPlayerReady()) return;
 	
 	if (ANetworkGameMode* GM = GetWorld()->GetAuthGameMode<ANetworkGameMode>())

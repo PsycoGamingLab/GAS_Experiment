@@ -7,6 +7,8 @@
 #include "CoreMinimal.h"
 #include "VitalAttributeSet.generated.h"
 
+struct FGameplayEffectModCallbackData;
+
 // Helper macro to define the accessors for an attribute
 #define ATTRIBUTE_ACCESSORS(ClassName, PropertyName) \
 GAMEPLAYATTRIBUTE_PROPERTY_GETTER(ClassName, PropertyName) \
@@ -20,6 +22,9 @@ class GASEXP_API UVitalAttributeSet : public UAttributeSet
 	GENERATED_BODY()
 	
 public:
+	// Keeps health inside [0, MaxHealth] after an effect changes it (server only)
+	virtual void PostGameplayEffectExecute(const FGameplayEffectModCallbackData& Data) override;
+
 	// Current health of the owner
 	UPROPERTY(BlueprintReadOnly,Category = "Attributes",ReplicatedUsing = OnRep_Health)
 	FGameplayAttributeData Health = 100.0f;

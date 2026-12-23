@@ -32,6 +32,10 @@
 			"Enabled": true
 		},
 		{
+			"Name": "NetCombat",
+			"Enabled": true
+		},
+		{
 			"Name": "GameplayAbilities",
 			"Enabled": true
 		},

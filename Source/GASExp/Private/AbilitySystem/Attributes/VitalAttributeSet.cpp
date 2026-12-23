@@ -3,7 +3,20 @@
 
 #include "AbilitySystem/Attributes/VitalAttributeSet.h"
 
+#include "GameplayEffectExtension.h"
+#include "GASExp.h"
 #include "Net/UnrealNetwork.h"
+
+void UVitalAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallbackData& Data)
+{
+	Super::PostGameplayEffectExecute(Data);
+
+	if (Data.EvaluatedData.Attribute == GetHealthAttribute())
+	{
+		SetHealth(FMath::Clamp(GetHealth(), 0.f, GetMaxHealth()));
+		UE_LOG(LogGASExp, Log, TEXT("%s health is now %.0f / %.0f"), *GetNameSafe(GetOwningActor()), GetHealth(), GetMaxHealth());
+	}
+}
 
 void UVitalAttributeSet::OnRep_Health(FGameplayAttributeData PreviousHealth)
 {
