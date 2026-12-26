@@ -4,11 +4,13 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerState.h"
 #include "NetAbilityLinkComponent.h"
+#include "NetCombatTargetComponent.h"
 
 ANetAbilityCharacter::ANetAbilityCharacter(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
 	AbilityLink = CreateDefaultSubobject<UNetAbilityLinkComponent>(TEXT("AbilityLink"));
+	CombatTarget = CreateDefaultSubobject<UNetCombatTargetComponent>(TEXT("CombatTarget"));
 }
 
 UAbilitySystemComponent* ANetAbilityCharacter::GetAbilitySystemComponent() const

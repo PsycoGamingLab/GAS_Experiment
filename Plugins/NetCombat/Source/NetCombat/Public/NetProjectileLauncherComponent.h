@@ -7,6 +7,7 @@
 
 class ANetProjectile;
 class UNetAbilityLinkComponent;
+class UNetCombatTargetComponent;
 class UNetProjectileLauncherData;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnNetProjectileShot, int32, ShotId);
@@ -51,8 +52,15 @@ public:
 	void HandleShotRejected(uint16 ShotId);
 	void NotifyShotFired(uint16 ShotId);
 
+	// Shooting client: its predicted projectile touched something
+	void PredictHit(uint16 ShotId, AActor* HitActor);
+
 	UFUNCTION(Client, Reliable)
 	void ClientRejectShot(uint16 ShotId);
+
+	// What the server projectile really hit (null = nothing)
+	UFUNCTION(Client, Reliable)
+	void ClientResolveShot(uint16 ShotId, AActor* HitActor);
 
 protected:
 	virtual void BeginPlay() override;
@@ -81,6 +89,9 @@ private:
 	FDelegateHandle LinkedHandle;
 	FDelegateHandle UnlinkedHandle;
 	TMap<uint16, TWeakObjectPtr<ANetProjectile>> FakeProjectiles;
+	TMap<uint16, TWeakObjectPtr<UNetCombatTargetComponent>> PredictedTargets;
+	// Shots the server already answered: predicting them now would count the damage twice
+	TSet<uint16> ResolvedShots;
 	FVector PendingAimDirection = FVector::ForwardVector;
 	uint16 LastShotId = 0;
 	uint16 LastAcceptedShotId = 0;

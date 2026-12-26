@@ -9,6 +9,8 @@
 
 struct FGameplayEffectModCallbackData;
 
+DECLARE_MULTICAST_DELEGATE(FOnVitalAttributeSetHealthDepleted);
+
 // Helper macro to define the accessors for an attribute
 #define ATTRIBUTE_ACCESSORS(ClassName, PropertyName) \
 GAMEPLAYATTRIBUTE_PROPERTY_GETTER(ClassName, PropertyName) \
@@ -22,6 +24,9 @@ class GASEXP_API UVitalAttributeSet : public UAttributeSet
 	GENERATED_BODY()
 	
 public:
+	// Server only: broadcast when an effect leaves health at zero
+	FOnVitalAttributeSetHealthDepleted OnVitalAttributeSet_HealthDepleted;
+
 	// Keeps health inside [0, MaxHealth] after an effect changes it (server only)
 	virtual void PostGameplayEffectExecute(const FGameplayEffectModCallbackData& Data) override;
 

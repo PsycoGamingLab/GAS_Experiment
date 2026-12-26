@@ -3,7 +3,9 @@
 #include "AbilitySystemComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerState.h"
 #include "NetAbilityLinkComponent.h"
+#include "NetCombatTargetComponent.h"
 #include "NetCombatTypes.h"
 #include "NetGameplayAbility_FireProjectile.h"
 #include "NetProjectile.h"
@@ -157,6 +159,8 @@ void UNetProjectileLauncherComponent::SpawnFakeProjectile(const FVector& Origin,
 	if (ANetProjectile* FakeProjectile = SpawnProjectile(Origin, Direction, ShotId, true))
 	{
 		FakeProjectiles.Add(ShotId, FakeProjectile);
+		// The counter wraps around: forget the answer to the old shot with this id
+		ResolvedShots.Remove(ShotId);
 	}
 }
 
@@ -172,6 +176,12 @@ void UNetProjectileLauncherComponent::DiscardFakeProjectile(uint16 ShotId)
 void UNetProjectileLauncherComponent::HandleShotRejected(uint16 ShotId)
 {
 	DiscardFakeProjectile(ShotId);
+
+	TWeakObjectPtr<UNetCombatTargetComponent> PredictedTarget;
+	if (PredictedTargets.RemoveAndCopyValue(ShotId, PredictedTarget) && PredictedTarget.IsValid())
+	{
+		PredictedTarget->CancelPredictedDamage(this, ShotId);
+	}
 	OnNetProjectileLauncherComponent_ShotRejected.Broadcast(ShotId);
 }
 
@@ -183,4 +193,32 @@ void UNetProjectileLauncherComponent::NotifyShotFired(uint16 ShotId)
 void UNetProjectileLauncherComponent::ClientRejectShot_Implementation(uint16 ShotId)
 {
 	HandleShotRejected(ShotId);
+}
+
+void UNetProjectileLauncherComponent::PredictHit(uint16 ShotId, AActor* HitActor)
+{
+	UNetCombatTargetComponent* CombatTarget = HitActor ? HitActor->FindComponentByClass<UNetCombatTargetComponent>() : nullptr;
+	if (!CombatTarget || HitActor->IsHidden() || !LauncherData || ResolvedShots.Contains(ShotId))
+	{
+		return;
+	}
+
+	const APawn* ShooterPawn = Cast<APawn>(GetOwner());
+	const APlayerState* ShooterPlayerState = ShooterPawn ? ShooterPawn->GetPlayerState() : nullptr;
+	const float PingSeconds = ShooterPlayerState ? ShooterPlayerState->GetPingInMilliseconds() * 0.001f : 0.f;
+
+	PredictedTargets.Add(ShotId, CombatTarget);
+	CombatTarget->AddPredictedDamage(this, ShotId, LauncherData->Damage, LauncherData->PredictionTimeoutSeconds + PingSeconds);
+}
+
+void UNetProjectileLauncherComponent::ClientResolveShot_Implementation(uint16 ShotId, AActor* HitActor)
+{
+	ResolvedShots.Add(ShotId);
+
+	TWeakObjectPtr<UNetCombatTargetComponent> PredictedTarget;
+	if (PredictedTargets.RemoveAndCopyValue(ShotId, PredictedTarget) && PredictedTarget.IsValid() && PredictedTarget->GetOwner() != HitActor)
+	{
+		// The server saw it differently: take the predicted damage back
+		PredictedTarget->CancelPredictedDamage(this, ShotId);
+	}
 }

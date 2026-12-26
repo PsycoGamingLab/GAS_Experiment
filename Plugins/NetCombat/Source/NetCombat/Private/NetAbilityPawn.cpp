@@ -4,10 +4,12 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerState.h"
 #include "NetAbilityLinkComponent.h"
+#include "NetCombatTargetComponent.h"
 
 ANetAbilityPawn::ANetAbilityPawn()
 {
 	AbilityLink = CreateDefaultSubobject<UNetAbilityLinkComponent>(TEXT("AbilityLink"));
+	CombatTarget = CreateDefaultSubobject<UNetCombatTargetComponent>(TEXT("CombatTarget"));
 }
 
 UAbilitySystemComponent* ANetAbilityPawn::GetAbilitySystemComponent() const

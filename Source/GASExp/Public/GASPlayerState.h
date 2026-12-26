@@ -8,6 +8,9 @@
 #include "Player/NetworkPlayerState.h"
 #include "GASPlayerState.generated.h"
 
+DECLARE_MULTICAST_DELEGATE(FOnGASPlayerStateTeamChanged);
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnGASPlayerStateDied, class AGASPlayerState*);
+
 /**
  * Shared networking PlayerState extended with the AbilitySystemComponent and attribute sets
  */
@@ -17,6 +20,33 @@ class GASEXP_API AGASPlayerState : public ANetworkPlayerState, public IAbilitySy
 	GENERATED_BODY()
 public:
 	AGASPlayerState();	
+
+	static constexpr uint8 NoTeam = 255;
+
+	// Fires on the server and on every client. Late subscribers read GetTeamId() first
+	FOnGASPlayerStateTeamChanged OnGASPlayerState_TeamChanged;
+
+	// Server only
+	FOnGASPlayerStateDied OnGASPlayerState_Died;
+
+	UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Team")
+	uint8 GetTeamId() const { return TeamId; }
+
+	// Server only
+	void SetTeamId(uint8 NewTeamId);
+
+	// Server only: fills health back to the maximum
+	void RestoreHealth();
+
+	// Fades the owning player's screen to black and fades it back in when the new pawn arrives
+	UFUNCTION(Client, Reliable)
+	void ClientStartRespawnFade(float FadeOutSeconds, float FadeInSeconds);
+
+	// Local player only: true while the screen is black for a respawn
+	bool IsRespawnScreenActive() const { return bRespawnScreenActive; }
+
+	virtual void PostInitializeComponents() override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;	
 
@@ -29,8 +59,28 @@ public:
 	* ATTRIBUTES
 	*/
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Abilities")
-	const UVitalAttributeSet* PrimaryAttributeSet = nullptr;
+	TObjectPtr<UVitalAttributeSet> PrimaryAttributeSet;
 
+private:
+	UPROPERTY(ReplicatedUsing = OnRep_TeamId)
+	uint8 TeamId = NoTeam;
 
+	UPROPERTY(Transient)
+	TWeakObjectPtr<APawn> DeadPawn;
 
+	float RespawnFadeInSeconds = 0.f;
+	bool bAwaitingRespawn = false;
+	bool bRespawnScreenActive = false;
+	FTimerHandle RespawnScreenTimer;
+
+	void SetRespawnScreenActive(bool bActive);
+	void HandleRespawnFadeInFinished();
+
+	UFUNCTION()
+	void OnRep_TeamId();
+
+	UFUNCTION()
+	void HandleRespawnPawnSet(APlayerState* Player, APawn* NewPawn, APawn* OldPawn);
+
+	void HandleHealthDepleted();
 };

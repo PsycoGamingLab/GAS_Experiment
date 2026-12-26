@@ -46,4 +46,16 @@ public:
 	// Cap of the server catch-up advance (half of the shooter ping)
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NetCombat|Network", meta = (ClampMin = "0"))
 	float MaxForwardSeconds = 0.15f;
+
+	// Cap of the server rollback: how far back targets are rewound to judge a shot
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NetCombat|Network", meta = (ClampMin = "0"))
+	float MaxRewindSeconds = 0.25f;
+
+	// Extra delay a client shows other pawns with (movement smoothing), added to the rollback
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NetCombat|Network", meta = (ClampMin = "0"))
+	float ProxyViewDelaySeconds = 0.1f;
+
+	// A predicted hit the server does not confirm within this time (plus ping) is taken back
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NetCombat|Network", meta = (ClampMin = "0.1"))
+	float PredictionTimeoutSeconds = 0.6f;
 };

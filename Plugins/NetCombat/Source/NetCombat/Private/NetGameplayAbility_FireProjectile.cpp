@@ -154,7 +154,12 @@ void UNetGameplayAbility_FireProjectile::HandleClientShot(const FGameplayAbility
 		const APawn* ShooterPawn = Cast<APawn>(Launcher->GetOwner());
 		const APlayerState* ShooterPlayerState = ShooterPawn ? ShooterPawn->GetPlayerState() : nullptr;
 		const float HalfPingSeconds = ShooterPlayerState ? ShooterPlayerState->GetPingInMilliseconds() * 0.0005f : 0.f;
-		Projectile->AdvanceShot(FMath::Min(HalfPingSeconds, LauncherData->MaxForwardSeconds));
+		const float ForwardSeconds = FMath::Min(HalfPingSeconds, LauncherData->MaxForwardSeconds);
+
+		// Rollback: the shooter saw the others one round trip late, minus the catch-up of the projectile
+		const float RewindSeconds = 2.f * HalfPingSeconds - ForwardSeconds + LauncherData->ProxyViewDelaySeconds;
+		Projectile->SetRewindSeconds(FMath::Clamp(RewindSeconds, 0.f, LauncherData->MaxRewindSeconds));
+		Projectile->AdvanceShot(ForwardSeconds);
 	}
 
 	Launcher->NotifyShotFired(ShotData.ShotId);

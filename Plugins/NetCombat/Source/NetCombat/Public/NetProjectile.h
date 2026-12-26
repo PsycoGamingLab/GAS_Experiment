@@ -23,9 +23,14 @@ public:
 	// Call between SpawnActorDeferred and FinishSpawning
 	void SetupShot(const UNetProjectileLauncherData* NewLauncherData, uint16 NewShotId, bool bNewCosmetic);
 
+	// Server rollback: pawns are tested where they were this many seconds ago
+	void SetRewindSeconds(float NewRewindSeconds) { RewindSeconds = NewRewindSeconds; }
+
 	// Server catch-up: sweeps forward so nothing is skipped
 	void AdvanceShot(float ForwardSeconds);
 
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void LifeSpanExpired() override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 protected:
@@ -47,6 +52,15 @@ private:
 
 	bool bCosmetic = false;
 	bool bHasImpacted = false;
+	float RewindSeconds = 0.f;
+	// End of the path already tested against pawns
+	FVector TestedLocation = FVector::ZeroVector;
+
+	// Server copy only: it decides the hits
+	bool IsDecidingHits() const { return !bCosmetic && LauncherData != nullptr; }
+	void IgnorePawnCollision();
+	bool TestPawnsUpTo(const FVector& PathEnd);
+	void ReportResult(AActor* HitActor) const;
 
 	UFUNCTION()
 	void HandleProjectileStop(const FHitResult& ImpactResult);

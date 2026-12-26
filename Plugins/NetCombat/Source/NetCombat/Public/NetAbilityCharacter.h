@@ -6,6 +6,7 @@
 #include "NetAbilityCharacter.generated.h"
 
 class UNetAbilityLinkComponent;
+class UNetCombatTargetComponent;
 
 /** Character base that links to its AbilitySystemComponent. It knows nothing about combat. Contract C-15. */
 UCLASS(Abstract, Blueprintable)
@@ -27,4 +28,7 @@ public:
 private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NetCombat|Ability", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UNetAbilityLinkComponent> AbilityLink;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NetCombat|Target", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UNetCombatTargetComponent> CombatTarget;
 };

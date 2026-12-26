@@ -14,7 +14,19 @@ void UVitalAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallb
 	if (Data.EvaluatedData.Attribute == GetHealthAttribute())
 	{
 		SetHealth(FMath::Clamp(GetHealth(), 0.f, GetMaxHealth()));
+
+		// Adaptive net update frequency slows down an idle owner: send this change now
+		if (AActor* HealthOwner = GetOwningActor())
+		{
+			HealthOwner->ForceNetUpdate();
+		}
+
 		UE_LOG(LogGASExp, Log, TEXT("%s health is now %.0f / %.0f"), *GetNameSafe(GetOwningActor()), GetHealth(), GetMaxHealth());
+
+		if (GetHealth() <= 0.f)
+		{
+			OnVitalAttributeSet_HealthDepleted.Broadcast();
+		}
 	}
 }
 
