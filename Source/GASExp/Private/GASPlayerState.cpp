@@ -63,9 +63,12 @@ void AGASPlayerState::OnRep_TeamId()
 	OnGASPlayerState_TeamChanged.Broadcast();
 }
 
-void AGASPlayerState::HandleHealthDepleted()
+void AGASPlayerState::HandleHealthDepleted(AActor* InstigatorActor)
 {
-	OnGASPlayerState_Died.Broadcast(this);
+	// Usually the PlayerState of the attacker, or its pawn
+	const APawn* InstigatorPawn = Cast<APawn>(InstigatorActor);
+	AGASPlayerState* KillerPlayerState = InstigatorPawn ? InstigatorPawn->GetPlayerState<AGASPlayerState>() : Cast<AGASPlayerState>(InstigatorActor);
+	OnGASPlayerState_Died.Broadcast(this, KillerPlayerState);
 }
 
 void AGASPlayerState::RestoreHealth()

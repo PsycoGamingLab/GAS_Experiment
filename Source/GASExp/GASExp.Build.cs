@@ -26,6 +26,7 @@ public class GASExp : ModuleRules
 			"GameplayTasks",
 			"NetFramework",
 			"NetCombat",
+			"NetSession",
 			"CommonUI"
 		});
 

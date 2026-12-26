@@ -25,7 +25,7 @@ void UVitalAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallb
 
 		if (GetHealth() <= 0.f)
 		{
-			OnVitalAttributeSet_HealthDepleted.Broadcast();
+			OnVitalAttributeSet_HealthDepleted.Broadcast(Data.EffectSpec.GetEffectContext().GetInstigator());
 		}
 	}
 }

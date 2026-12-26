@@ -1,0 +1,78 @@
+{
+  "name": "NS_TankVanish",
+  "folder": "/Game/TEST/Tank/FX",
+  "allowUpdate": false,
+  "notes": "Tank destroyed. Spawn at the tank centre (90 cm above the ground) 0.10 s after the mesh scale animation starts. 66 particles.",
+  "preview": {
+    "loopSeconds": 1.6,
+    "cameraDistance": 1100,
+    "tank": {"originHeight": 90, "particleStart": 0.1, "scaleKeys": [[0, 1, 1], [0.1, 1.15, 1.15, "easeOut"], [0.24, 0, 0, "easeIn"]]}
+  },
+  "emitters": [
+    {
+      "name": "Flash",
+      "template": "DirectionalBurst",
+      "spawnCount": 6,
+      "lifetime": [0.1, 0.16],
+      "speed": [300, 600],
+      "color": [25, 8, 1.2, 1],
+      "spriteSize": [[160, 190], [220, 260]],
+      "coneAxis": [0, 0, 1],
+      "coneAngle": 180,
+      "gravity": [0, 0, 0],
+      "drag": 3
+    },
+    {
+      "name": "Ring",
+      "template": "DirectionalBurst",
+      "spawnCount": 28,
+      "lifetime": [0.22, 0.28],
+      "speed": [1100, 1200],
+      "color": [10, 2.8, 0.2, 1],
+      "spriteSize": [[18, 55], [26, 85]],
+      "coneAxis": [0, 0, 1],
+      "coneAngle": 180,
+      "gravity": [0, 0, -1500],
+      "drag": 4
+    },
+    {
+      "name": "Fireball",
+      "template": "DirectionalBurst",
+      "spawnCount": 8,
+      "lifetime": [0.28, 0.42],
+      "speed": [150, 300],
+      "color": [3.5, 0.55, 0.03, 0.95],
+      "spriteSize": [[110, 116], [170, 178]],
+      "coneAxis": [0, 0, 1],
+      "coneAngle": 160,
+      "gravity": [0, 0, 0],
+      "drag": 3
+    },
+    {
+      "name": "Plates",
+      "template": "DirectionalBurst",
+      "spawnCount": 12,
+      "lifetime": [0.45, 0.7],
+      "speed": [350, 650],
+      "color": [0.03, 0.028, 0.025, 1],
+      "spriteSize": [[22, 30], [38, 54]],
+      "coneAxis": [0, 0, 1],
+      "coneAngle": 140,
+      "gravity": [0, 0, -980],
+      "drag": 1
+    },
+    {
+      "name": "Smoke",
+      "template": "DirectionalBurst",
+      "spawnCount": 12,
+      "lifetime": [0.6, 0.9],
+      "speed": [120, 260],
+      "color": [0.1, 0.09, 0.08, 0.5],
+      "spriteSize": [[80, 84], [130, 136]],
+      "coneAxis": [0, 0, 1],
+      "coneAngle": 160,
+      "gravity": [0, 0, 60],
+      "drag": 3
+    }
+  ]
+}

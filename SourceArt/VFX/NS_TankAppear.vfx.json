@@ -1,0 +1,65 @@
+{
+  "name": "NS_TankAppear",
+  "folder": "/Game/TEST/Tank/FX",
+  "allowUpdate": false,
+  "notes": "Tank respawned. Spawn at the tank centre (90 cm above the ground) when the mesh scale animation starts. 64 particles.",
+  "preview": {
+    "loopSeconds": 1.4,
+    "cameraDistance": 1100,
+    "tank": {"originHeight": 90, "particleStart": 0, "scaleKeys": [[0, 0, 0], [0.08, 0, 0], [0.26, 1.12, 1.12, "easeOut"], [0.4, 1, 1, "easeInOut"]]}
+  },
+  "emitters": [
+    {
+      "name": "Glow",
+      "template": "DirectionalBurst",
+      "spawnCount": 4,
+      "lifetime": [0.25, 0.4],
+      "speed": [0, 10],
+      "color": [1.8, 1.6, 1.25, 0.22],
+      "spriteSize": [[150, 155], [190, 196]],
+      "coneAxis": [0, 0, 1],
+      "coneAngle": 180,
+      "gravity": [0, 0, 0],
+      "drag": 0
+    },
+    {
+      "name": "Ring",
+      "template": "DirectionalBurst",
+      "spawnCount": 36,
+      "lifetime": [0.4, 0.5],
+      "speed": [1550, 1700],
+      "color": [2.6, 2.35, 1.85, 0.85],
+      "spriteSize": [[22, 40], [32, 60]],
+      "coneAxis": [0, 0, 1],
+      "coneAngle": 180,
+      "gravity": [0, 0, -3000],
+      "drag": 8
+    },
+    {
+      "name": "Dust",
+      "template": "DirectionalBurst",
+      "spawnCount": 10,
+      "lifetime": [0.4, 0.6],
+      "speed": [600, 800],
+      "color": [0.55, 0.48, 0.38, 0.35],
+      "spriteSize": [[50, 53], [75, 79]],
+      "coneAxis": [0, 0, 1],
+      "coneAngle": 170,
+      "gravity": [0, 0, -600],
+      "drag": 4
+    },
+    {
+      "name": "Motes",
+      "template": "DirectionalBurst",
+      "spawnCount": 14,
+      "lifetime": [0.5, 0.8],
+      "speed": [150, 320],
+      "color": [6, 5.4, 4.2, 1],
+      "spriteSize": [[14, 20], [22, 30]],
+      "coneAxis": [0, 0, 1],
+      "coneAngle": 60,
+      "gravity": [0, 0, 0],
+      "drag": 2
+    }
+  ]
+}

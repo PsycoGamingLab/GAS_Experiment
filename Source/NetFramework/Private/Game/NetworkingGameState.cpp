@@ -12,13 +12,17 @@ void ANetworkingGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>&
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(ANetworkingGameState, CountdownEndTime);
 	DOREPLIFETIME(ANetworkingGameState, bCountdownActive);
+	DOREPLIFETIME(ANetworkingGameState, RequiredPlayers);
 }
 
 bool ANetworkingGameState::CheckAllPlayerReady()
 {
 	//Only Server can check ready players
 	if (!HasAuthority())return false;
-	
+
+	ANetworkGameMode* RoomGameMode = GetWorld()->GetAuthGameMode<ANetworkGameMode>();
+	if (RoomGameMode && !RoomGameMode->HasRequiredPlayers()) return false;
+
 	for (auto Player : PlayerArray)
 	{
 		ANetworkPlayerState* PS =Cast<ANetworkPlayerState>(Player);

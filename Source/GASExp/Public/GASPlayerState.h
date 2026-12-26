@@ -9,7 +9,7 @@
 #include "GASPlayerState.generated.h"
 
 DECLARE_MULTICAST_DELEGATE(FOnGASPlayerStateTeamChanged);
-DECLARE_MULTICAST_DELEGATE_OneParam(FOnGASPlayerStateDied, class AGASPlayerState*);
+DECLARE_MULTICAST_DELEGATE_TwoParams(FOnGASPlayerStateDied, class AGASPlayerState* /*DeadPlayerState*/, class AGASPlayerState* /*KillerPlayerState*/);
 
 /**
  * Shared networking PlayerState extended with the AbilitySystemComponent and attribute sets
@@ -26,7 +26,7 @@ public:
 	// Fires on the server and on every client. Late subscribers read GetTeamId() first
 	FOnGASPlayerStateTeamChanged OnGASPlayerState_TeamChanged;
 
-	// Server only
+	// Server only. The killer is null when unknown
 	FOnGASPlayerStateDied OnGASPlayerState_Died;
 
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Team")
@@ -82,5 +82,5 @@ private:
 	UFUNCTION()
 	void HandleRespawnPawnSet(APlayerState* Player, APawn* NewPawn, APawn* OldPawn);
 
-	void HandleHealthDepleted();
+	void HandleHealthDepleted(AActor* InstigatorActor);
 };

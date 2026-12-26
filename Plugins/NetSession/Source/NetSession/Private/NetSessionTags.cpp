@@ -17,6 +17,7 @@ namespace NetSessionTags
 	UE_DEFINE_GAMEPLAY_TAG(Operation_Leave, "Net.Session.Operation.Leave");
 	UE_DEFINE_GAMEPLAY_TAG(Operation_SetJoinable, "Net.Session.Operation.SetJoinable");
 	UE_DEFINE_GAMEPLAY_TAG(Operation_Connection, "Net.Session.Operation.Connection");
+	UE_DEFINE_GAMEPLAY_TAG(Operation_QuickMatch, "Net.Session.Operation.QuickMatch");
 	UE_DEFINE_GAMEPLAY_TAG(Error_Busy, "Net.Session.Error.Busy");
 	UE_DEFINE_GAMEPLAY_TAG(Error_NotLoggedIn, "Net.Session.Error.NotLoggedIn");
 	UE_DEFINE_GAMEPLAY_TAG(Error_LoginFailed, "Net.Session.Error.LoginFailed");

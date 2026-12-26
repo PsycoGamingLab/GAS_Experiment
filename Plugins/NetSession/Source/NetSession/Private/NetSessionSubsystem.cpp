@@ -3,6 +3,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/NetDriver.h"
+#include "Engine/PendingNetGame.h"
 #include "Engine/World.h"
 #include "NetBackendTraits.h"
 #include "NetSessionLog.h"
@@ -23,6 +24,7 @@ namespace
 {
 	constexpr int32 PrimaryLocalUser = 0;
 	const FName ProjectSearchSettingName(TEXT("NETPROJECTKEY"));
+	const FName ModeSettingName(TEXT("NETMODEID"));
 
 	IOnlineSubsystem* GetOnlineBackend(const UGameInstance* OwningGameInstance)
 	{
@@ -213,6 +215,7 @@ void UNetSessionSubsystem::HostSession(const FNetHostSessionParams& HostParams)
 	}
 
 	PendingMaxPlayers = HostParams.MaxPlayers > 0 ? HostParams.MaxPlayers : Settings->MaxPlayers;
+	PendingModeId = HostParams.ModeId;
 	SetSessionState(NetSessionTags::State_Creating);
 
 	if (Sessions->GetNamedSession(NAME_GameSession))
@@ -265,6 +268,10 @@ void UNetSessionSubsystem::CreatePendingSession()
 	SessionSettings.bAllowJoinViaPresence = Traits.bUsesLobbies;
 	SessionSettings.Set(ProjectSearchSettingName, GetDefault<UNetSessionSettings>()->ProjectSearchKey,
 		EOnlineDataAdvertisementType::ViaOnlineServiceAndPing);
+	if (!PendingModeId.IsEmpty())
+	{
+		SessionSettings.Set(ModeSettingName, PendingModeId, EOnlineDataAdvertisementType::ViaOnlineServiceAndPing);
+	}
 
 	CreateCompleteHandle = Sessions->AddOnCreateSessionCompleteDelegate_Handle(
 		FOnCreateSessionCompleteDelegate::CreateUObject(this, &ThisClass::HandleCreateSessionComplete));
@@ -333,6 +340,11 @@ void UNetSessionSubsystem::FindSessions()
 	{
 		SessionSearch->QuerySettings.Set(SEARCH_LOBBIES, true, EOnlineComparisonOp::Equals);
 		SessionSearch->QuerySettings.Set(ProjectSearchSettingName, Settings->ProjectSearchKey, EOnlineComparisonOp::Equals);
+		if (bQuickMatchActive && !QuickMatchParams.ModeId.IsEmpty())
+		{
+			// Rooms of other modes must not use up the result limit
+			SessionSearch->QuerySettings.Set(ModeSettingName, QuickMatchParams.ModeId, EOnlineComparisonOp::Equals);
+		}
 	}
 
 	SetSessionState(NetSessionTags::State_Searching);
@@ -390,9 +402,57 @@ void UNetSessionSubsystem::HandleFindSessionsComplete(bool bWasSuccessful)
 		SessionInfo.MaxPlayers = SearchResult.Session.SessionSettings.NumPublicConnections;
 		SessionInfo.CurrentPlayers = SessionInfo.MaxPlayers - SearchResult.Session.NumOpenPublicConnections;
 		SessionInfo.PingInMilliseconds = SearchResult.PingInMs;
+		SearchResult.Session.SessionSettings.Get(ModeSettingName, SessionInfo.ModeId);
+	}
+
+	if (bQuickMatchActive)
+	{
+		FoundSessions.RemoveAll([this](const FNetSessionInfo& SessionInfo)
+		{
+			return SessionInfo.ModeId != QuickMatchParams.ModeId || SessionInfo.CurrentPlayers >= SessionInfo.MaxPlayers;
+		});
+		// The fullest room starts first
+		FoundSessions.StableSort([](const FNetSessionInfo& FirstSession, const FNetSessionInfo& SecondSession)
+		{
+			return FirstSession.CurrentPlayers != SecondSession.CurrentPlayers
+				? FirstSession.CurrentPlayers > SecondSession.CurrentPlayers
+				: FirstSession.PingInMilliseconds < SecondSession.PingInMilliseconds;
+		});
+		for (const FNetSessionInfo& SessionInfo : FoundSessions)
+		{
+			QuickMatchCandidates.Add(SessionInfo.ResultId);
+		}
+		ContinueQuickMatch();
+		return;
 	}
 
 	OnNetSession_Found.Broadcast(FoundSessions);
+}
+
+void UNetSessionSubsystem::QuickMatch(const FNetHostSessionParams& RoomParams)
+{
+	if (!CanStartFromIdle(NetSessionTags::Operation_QuickMatch))
+	{
+		return;
+	}
+
+	bQuickMatchActive = true;
+	QuickMatchParams = RoomParams;
+	QuickMatchCandidates.Reset();
+	FindSessions();
+}
+
+void UNetSessionSubsystem::ContinueQuickMatch()
+{
+	if (QuickMatchCandidates.IsEmpty())
+	{
+		HostSession(QuickMatchParams);
+		return;
+	}
+
+	const int32 NextResultId = QuickMatchCandidates[0];
+	QuickMatchCandidates.RemoveAt(0);
+	JoinSession(NextResultId);
 }
 
 void UNetSessionSubsystem::JoinSession(int32 ResultId)
@@ -603,7 +663,12 @@ void UNetSessionSubsystem::SetJoinable(bool bJoinable)
 void UNetSessionSubsystem::HandleNetworkFailure(UWorld* FailedWorld, UNetDriver* FailedNetDriver, ENetworkFailure::Type FailureType, const FString& ErrorText)
 {
 	// Several PIE game instances can share this process.
-	if (!FailedWorld || FailedWorld->GetGameInstance() != GetGameInstance())
+	// A server that refuses the connection (for example a full room) fails before any world exists.
+	const FWorldContext* OwnContext = GetGameInstance()->GetWorldContext();
+	const bool bIsOwnPendingConnection = !FailedWorld && FailedNetDriver && OwnContext && OwnContext->PendingNetGame
+		&& OwnContext->PendingNetGame->NetDriver == FailedNetDriver;
+	const bool bIsOwnWorld = FailedWorld && FailedWorld->GetGameInstance() == GetGameInstance();
+	if (!bIsOwnWorld && !bIsOwnPendingConnection)
 	{
 		return;
 	}
@@ -675,12 +740,29 @@ void UNetSessionSubsystem::SetSessionState(FGameplayTag NewState)
 
 	const FGameplayTag OldState = SessionState;
 	SessionState = NewState;
+	if (NewState == NetSessionTags::State_InSession)
+	{
+		bQuickMatchActive = false;
+	}
 	OnNetSession_StateChanged.Broadcast(OldState, NewState);
 }
 
 void UNetSessionSubsystem::ReportFailure(FGameplayTag Operation, FGameplayTag Error, const FString& BackendDetail)
 {
 	UE_LOG(LogNetSession, Warning, TEXT("%s failed with %s: %s"), *Operation.ToString(), *Error.ToString(), *BackendDetail);
+
+	// A state other than idle means that a request was refused while quick match is still working
+	if (bQuickMatchActive && SessionState == NetSessionTags::State_Idle)
+	{
+		if (Operation == NetSessionTags::Operation_Join)
+		{
+			// The room filled up or closed in the meantime: try the next one
+			ContinueQuickMatch();
+			return;
+		}
+		bQuickMatchActive = false;
+	}
+
 	OnNetSession_Failed.Broadcast(Operation, Error, BackendDetail);
 }
 

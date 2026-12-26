@@ -42,6 +42,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "NetSession|Session")
 	void JoinSession(int32 ResultId);
 
+	/** Joins an open room of the same mode, or hosts a new one with these parameters when there is none. */
+	UFUNCTION(BlueprintCallable, Category = "NetSession|Session")
+	void QuickMatch(const FNetHostSessionParams& RoomParams);
+
+	/** True from the quick match request until a room is joined or created, or the request fails. */
+	UFUNCTION(BlueprintPure, Category = "NetSession|Session")
+	bool IsQuickMatchActive() const { return bQuickMatchActive; }
+
 	UFUNCTION(BlueprintCallable, Category = "NetSession|Session")
 	void LeaveSession();
 
@@ -88,6 +96,7 @@ private:
 	void ReportFailure(FGameplayTag Operation, FGameplayTag Error, const FString& BackendDetail);
 	bool CanStartFromIdle(FGameplayTag Operation);
 
+	void ContinueQuickMatch();
 	void FinishLogin();
 	void CreatePendingSession();
 	void JoinPendingSession();
@@ -113,7 +122,13 @@ private:
 	bool bIsInitialized = false;
 	bool bIsSessionHost = false;
 
+	bool bQuickMatchActive = false;
+	FNetHostSessionParams QuickMatchParams;
+	/** Result ids still to try, best first. */
+	TArray<int32> QuickMatchCandidates;
+
 	int32 PendingMaxPlayers = 0;
+	FString PendingModeId;
 	int32 PendingResultId = INDEX_NONE;
 	TSharedPtr<FOnlineSessionSearch> SessionSearch;
 

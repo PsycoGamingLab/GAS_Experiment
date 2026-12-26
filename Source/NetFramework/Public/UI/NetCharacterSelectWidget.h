@@ -32,6 +32,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Lobby|Text")
 	FText TeamStatusFormat;
 
+	// Format of the room counter. Arguments: {Current}, {Required}
+	UPROPERTY(EditDefaultsOnly, Category = "Lobby|Text")
+	FText RequiredPlayersFormat;
+
 	UPROPERTY(EditDefaultsOnly, Category = "Lobby|Text")
 	FText ChoosingStatus;
 
@@ -41,6 +45,10 @@ protected:
 private:
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UCommonTextBlock> TeamStatusText;
+
+	// Why the match does not start yet: hidden when the room has no fixed number of players
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UCommonTextBlock> RequiredPlayersText;
 
 	// Status of the local player
 	UPROPERTY(meta = (BindWidgetOptional))

@@ -17,7 +17,7 @@ class NETFRAMEWORK_API ANetworkPlayerController : public APlayerController
 	GENERATED_BODY()
 
 public:
-	// Scatta sul client quando il PlayerState replicato viene assegnato al controller
+	// Fires on the client when the replicated PlayerState is assigned to the controller
 	UPROPERTY(BlueprintAssignable)
 	FOnPlayerStateReady OnPlayerStateReady;
 

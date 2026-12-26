@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Croce cura</title>
+<style>
+  body { margin: 0; padding: 16px; background: #1c1f24; color: #e8e8e8; font: 15px system-ui, sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 10px; }
+  .bar { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  button { background: #333a44; color: #eee; border: 1px solid #555f6e; border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+  button.on { background: #2f7d46; border-color: #6fd58c; }
+  .row { display: flex; gap: 12px; }
+  figure { margin: 0; flex: 1 1 0; min-width: 0; max-width: 620px; }
+  canvas { width: 100%; border-radius: 8px; display: block; }
+  figcaption { padding: 6px 2px; line-height: 1.4; }
+  p { max-width: 1250px; color: #b8bec7; line-height: 1.45; }
+</style>
+</head>
+<body>
+<h1>Power-up di cura: versione finale</h1>
+<div class="bar">
+  <button id="pause">Pausa</button>
+  <label>Velocità di rotazione <input id="speed" type="range" min="0" max="3" step="0.05" value="1"> <span id="speedText"></span></label>
+</div>
+<div class="row">
+  <figure><canvas id="game" width="620" height="520"></canvas>
+    <figcaption><b>Camera di gioco</b> (1800 cm, quasi verticale).</figcaption></figure>
+  <figure><canvas id="side" width="620" height="520"></canvas>
+    <figcaption><b>Vista di tre quarti.</b></figcaption></figure>
+</div>
+<p>Croce piena smussata che ruota e galleggia, anello tratteggiato dello stesso verde che gira al contrario, alone tenue e scintille tonde.</p>
+<p>Il blocco grigio è il carro (220 x 160 x 100 cm). La camera di gioco è in scala reale per uno schermo 1920 x 1080 con campo visivo di 90 gradi quando ogni riquadro è largo 620 pixel (finestra larga); in una finestra stretta è rimpicciolita.</p>
+<p><b>Cosa l'anteprima non mostra:</b> materiali Substrate, luci e ombre vere, bloom, tonemapping, ordinamento delle trasparenze e particelle Niagara. È un'approssimazione disegnata dal browser: vale per forma, dimensioni, movimento e bilanciamento dei colori. L'aspetto finale si giudica in Unreal.</p>
+<script>
+const Data = /*__DATA__*/null;
+const Design = Data.design, Meshes = Data.meshes, Motion = Design.motion;
+const Sun = normalize([-0.4, -0.5, 0.75]);
+let Paused = false, SpeedScale = 1, Clock = 0, TurnClock = 0, Previous = performance.now();
+
+function normalize(vector) { const length = Math.hypot(...vector) || 1; return vector.map(value => value / length); }
+const dot = (first, second) => first[0] * second[0] + first[1] * second[1] + first[2] * second[2];
+const random = (low, high) => low + Math.random() * (high - low);
+
+// Game: the pickup as a 1080p screen shows it. Side: closer, 38 degrees down.
+function camera(canvas) {
+  const game = canvas.id === 'game';
+  const pitch = (game ? 80 : 38) * Math.PI / 180, distance = game ? 1800 : 720, focal = game ? 960 : 900;
+  const target = [-130, 0, 45], yaw = (game ? 90 : 62) * Math.PI / 180;
+  const forward = [-Math.cos(yaw) * Math.cos(pitch), -Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch)];
+  const right = [-Math.sin(yaw), Math.cos(yaw), 0].map(value => -value);
+  const up = [-Math.cos(yaw) * Math.sin(pitch), -Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch)];
+  const eye = target.map((value, axis) => value - forward[axis] * distance);
+  return {
+    eye,
+    project(point) {
+      const relative = point.map((value, axis) => value - eye[axis]);
+      const depth = dot(relative, forward);
+      return { x: canvas.width / 2 + dot(relative, right) * focal / depth,
+               y: canvas.height / 2 - dot(relative, up) * focal / depth, depth, scale: focal / depth };
+    }
+  };
+}
+
+const srgb = linear => Math.round(255 * Math.pow(Math.max(0, Math.min(1, linear)), 1 / 2.2));
+// Soft shoulder for values above 1, close enough to a filmic tonemapper for a preview
+const tone = value => value < 0.6 ? value : 0.6 + 0.4 * (1 - Math.exp(-(value - 0.6) / 0.4));
+const paint = (colour, alpha) => `rgba(${colour.map(value => srgb(tone(value))).join(',')},${alpha})`;
+
+function path(context, points) {
+  context.beginPath();
+  points.forEach((point, index) => index ? context.lineTo(point.x, point.y) : context.moveTo(point.x, point.y));
+  context.closePath();
+}
+
+// The same motion the material does: turn about the vertical axis, then bob
+function moved(corners, turns, bobHeight) {
+  const angle = turns * TurnClock * Math.PI * 2, cosine = Math.cos(angle), sine = Math.sin(angle);
+  const lift = Math.sin(Clock * Motion.bobPerSecond * Math.PI * 2) * bobHeight;
+  return corners.map(([x, y, z]) => [x * cosine - y * sine, x * sine + y * cosine, z + lift]);
+}
+
+function normalOf(corners) {
+  const total = [0, 0, 0];
+  corners.forEach(([x1, y1, z1], index) => {
+    const [x2, y2, z2] = corners[(index + 1) % corners.length];
+    total[0] += (y1 - y2) * (z1 + z2); total[1] += (z1 - z2) * (x1 + x2); total[2] += (x1 - x2) * (y1 + y2);
+  });
+  return normalize(total);
+}
+
+function drawFaces(context, view, faces, shade, cull) {
+  const visible = [];
+  for (const [corners, mask] of faces) {
+    const normal = normalOf(corners);
+    if (cull && dot(normal, view.eye.map((value, axis) => value - corners[0][axis])) <= 0) continue;
+    const points = corners.map(view.project);
+    visible.push({ points, normal, mask, depth: points.reduce((sum, point) => sum + point.depth, 0) / points.length });
+  }
+  visible.sort((first, second) => second.depth - first.depth);
+  for (const face of visible) {
+    path(context, face.points);
+    context.fillStyle = shade(face.normal, face.mask);
+    context.fill();
+    if (cull) { context.strokeStyle = context.fillStyle; context.lineWidth = 0.7; context.stroke(); }
+  }
+}
+
+function boxFaces([low, high], offset) {
+  const corner = (x, y, z) => [(x ? high : low)[0] + offset[0], (y ? high : low)[1] + offset[1], (z ? high : low)[2]];
+  return [[0,0,0, 0,1,0, 1,1,0, 1,0,0], [0,0,1, 1,0,1, 1,1,1, 0,1,1], [0,0,0, 1,0,0, 1,0,1, 0,0,1],
+          [1,1,0, 0,1,0, 0,1,1, 1,1,1], [1,0,0, 1,1,0, 1,1,1, 1,0,1], [0,1,0, 0,0,0, 0,0,1, 0,1,1]]
+    .map(f => [[0, 3, 6, 9].map(start => corner(f[start], f[start + 1], f[start + 2])), 0]);
+}
+
+const TankBoxes = [[[-110, -80, 0], [110, 80, 60]], [[-60, -48, 60], [40, 48, 100]], [[40, -9, 71], [160, 9, 89]]];
+
+function drawGround(context, view, canvas) {
+  context.fillStyle = '#B08A60';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.strokeStyle = 'rgba(60,40,20,0.18)'; context.lineWidth = 1;
+  for (let line = -600; line <= 600; line += 100) {
+    for (const [from, to] of [[[line, -600, 0], [line, 600, 0]], [[-600, line, 0], [600, line, 0]]]) {
+      const first = view.project(from), second = view.project(to);
+      context.beginPath(); context.moveTo(first.x, first.y); context.lineTo(second.x, second.y); context.stroke();
+    }
+  }
+}
+
+// Flat shadow of a shape on the ground, along the sun
+function drawShadow(context, view, faces) {
+  context.fillStyle = '#000';
+  context.globalAlpha = 0.16;
+  context.beginPath();
+  for (const [corners] of faces) {
+    if (normalOf(corners)[2] < 0.5) continue;
+    corners.map(([x, y, z]) => view.project([x - Sun[0] / Sun[2] * z, y - Sun[1] / Sun[2] * z, 0]))
+      .forEach((point, index) => index ? context.lineTo(point.x, point.y) : context.moveTo(point.x, point.y));
+    context.closePath();
+  }
+  context.fill();
+  context.globalAlpha = 1;
+}
+
+let Particles = [], Carry = 0;
+
+function advanceParticles(delta) {
+  const emitter = Design.motes;
+  Carry += emitter.spawnRate * delta;
+  for (; Carry >= 1; Carry--) {
+    const angle = random(0, Math.PI * 2), distance = emitter.sphereRadius * Math.sqrt(Math.random());
+    Particles.push({
+      position: [Math.cos(angle) * distance, Math.sin(angle) * distance, random(5, emitter.sphereRadius * 0.7)],
+      speed: random(...emitter.speed), age: 0, life: random(...emitter.lifetime), size: random(...emitter.spriteSize)
+    });
+  }
+  for (const particle of Particles) {
+    particle.age += delta;
+    particle.speed *= Math.exp(-emitter.drag * delta);
+    particle.position[2] += particle.speed * delta;
+  }
+  Particles = Particles.filter(particle => particle.age < particle.life);
+}
+
+function draw(id) {
+  const canvas = document.getElementById(id), context = canvas.getContext('2d'), view = camera(canvas);
+  const values = Design.cross, ring = Design.ring, glow = Design.groundGlow;
+  drawGround(context, view, canvas);
+
+  const tank = TankBoxes.flatMap(box => boxFaces(box, [-290, 0]));
+  drawShadow(context, view, tank);
+
+  const centre = view.project([0, 0, glow.height]);
+  const edgeX = view.project([glow.radius, 0, glow.height]), edgeY = view.project([0, glow.radius, glow.height]);
+  context.save();
+  context.setTransform(edgeX.x - centre.x, edgeX.y - centre.y, edgeY.x - centre.x, edgeY.y - centre.y, centre.x, centre.y);
+  const gradient = context.createRadialGradient(0, 0, 0, 0, 0, 1);
+  const glowColour = glow.colour.map(value => value * glow.glow);
+  for (let step = 0; step <= 8; step++) gradient.addColorStop(step / 8, paint(glowColour, glow.opacity * (1 - step / 8) ** 2));
+  context.fillStyle = gradient; context.fillRect(-1, -1, 2, 2);
+  context.restore();
+
+  const painted = normal => {
+    const light = 0.1 + 0.95 * Math.max(0, dot(normal, Sun)) ** 2;
+    return paint(values.colour.map(value => value * (light + values.glow) + 0.04 * light ** 3), 1);
+  };
+  const ringFaces = Meshes.SM_HealCrossRing.map(([corners, mask]) => [moved(corners, ring.turnsPerSecond, 0), mask]);
+  const cross = Meshes.SM_HealCross.map(([corners, mask]) => [moved(corners, Motion.turnsPerSecond, Motion.bobHeight), mask]);
+  drawShadow(context, view, cross);
+  drawFaces(context, view, ringFaces, painted, true);
+  drawFaces(context, view, tank, normal => shadeGrey(normal), true);
+  drawFaces(context, view, cross, painted, true);
+
+  for (const particle of Particles) {
+    const point = view.project(particle.position), radius = particle.size * point.scale / 2 + 0.8;
+    const fade = 1 - particle.age / particle.life;
+    const halo = context.createRadialGradient(point.x, point.y, 0, point.x, point.y, radius * 1.6);
+    halo.addColorStop(0, `rgba(225,255,225,${fade})`);
+    halo.addColorStop(0.45, `rgba(90,255,130,${fade * 0.8})`);
+    halo.addColorStop(1, 'rgba(90,255,130,0)');
+    context.fillStyle = halo;
+    context.fillRect(point.x - radius * 1.6, point.y - radius * 1.6, radius * 3.2, radius * 3.2);
+  }
+}
+
+function shadeGrey(normal) {
+  const light = 0.3 + 0.7 * Math.max(0, dot(normal, Sun));
+  return paint([0.24 * light, 0.25 * light, 0.27 * light], 1);
+}
+
+function step(now) {
+  const delta = Math.min(0.05, Math.max(0, (now - Previous) / 1000));
+  Previous = now;
+  if (!Paused) {
+    Clock += delta;
+    TurnClock += delta * SpeedScale;
+    advanceParticles(delta);
+  }
+  draw('game'); draw('side');
+  requestAnimationFrame(step);
+}
+
+document.getElementById('pause').onclick = event => { Paused = !Paused; event.target.textContent = Paused ? 'Riprendi' : 'Pausa'; };
+const speedText = () => document.getElementById('speedText').textContent = (Motion.turnsPerSecond * SpeedScale).toFixed(2) + ' giri/s';
+document.getElementById('speed').oninput = event => { SpeedScale = +event.target.value; speedText(); };
+speedText();
+// Start with a full set of particles
+for (let warmUp = 0; warmUp < 60; warmUp++) advanceParticles(0.05);
+requestAnimationFrame(step);
+</script>
+</body>
+</html>

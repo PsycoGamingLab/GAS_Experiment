@@ -5,6 +5,7 @@
 #include "Components/SphereComponent.h"
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerState.h"
 #include "GameFramework/ProjectileMovementComponent.h"
 #include "Net/UnrealNetwork.h"
 #include "NetCombatTargetComponent.h"
@@ -63,6 +64,12 @@ void ANetProjectile::BeginPlay()
 	if (ShooterPawn)
 	{
 		CollisionSphere->IgnoreActorWhenMoving(ShooterPawn, true);
+
+		CreditedActor = ShooterPawn->GetPlayerState();
+		if (!CreditedActor)
+		{
+			CreditedActor = ShooterPawn;
+		}
 	}
 
 	ProjectileMovement->OnProjectileStop.AddDynamic(this, &ANetProjectile::HandleProjectileStop);
@@ -110,7 +117,8 @@ bool ANetProjectile::TestPawnsUpTo(const FVector& PathEnd)
 	TestedLocation = PathEnd;
 
 	APawn* HitPawn = nullptr;
-	FVector HitPoint = FVector::ZeroVector;
+	FVector HitAxisPoint = FVector::ZeroVector;
+	float HitRadius = 0.f;
 	float NearestDistanceSquared = TNumericLimits<float>::Max();
 	for (TActorIterator<APawn> PawnIterator(GetWorld()); PawnIterator; ++PawnIterator)
 	{
@@ -146,7 +154,8 @@ bool ANetProjectile::TestPawnsUpTo(const FVector& PathEnd)
 		{
 			NearestDistanceSquared = DistanceSquared;
 			HitPawn = Candidate;
-			HitPoint = PointOnPath;
+			HitAxisPoint = PointOnAxis;
+			HitRadius = Radius;
 		}
 	}
 
@@ -155,7 +164,18 @@ bool ANetProjectile::TestPawnsUpTo(const FVector& PathEnd)
 		return false;
 	}
 
-	FHitResult PawnHit(HitPawn, Cast<UPrimitiveComponent>(HitPawn->GetRootComponent()), HitPoint, -GetActorForwardVector());
+	// First contact along the shot: the point nearest to the axis would be inside the pawn
+	const FVector ShotDirection = (PathEnd - PathStart).GetSafeNormal(UE_SMALL_NUMBER, GetActorForwardVector());
+	const FVector StartToAxis = HitAxisPoint - PathStart;
+	const double AlongShot = FVector::DotProduct(StartToAxis, ShotDirection);
+	const double MissDistanceSquared = StartToAxis.SizeSquared() - FMath::Square(AlongShot);
+	const double ContactDistance = HitRadius + CollisionSphere->GetScaledSphereRadius();
+	const double BackOff = FMath::Sqrt(FMath::Max(FMath::Square(ContactDistance) - MissDistanceSquared, 0.0));
+	const FVector ContactLocation = PathStart + ShotDirection * (AlongShot - BackOff);
+	const FVector SurfaceNormal = (ContactLocation - HitAxisPoint).GetSafeNormal(UE_SMALL_NUMBER, -ShotDirection);
+
+	FHitResult PawnHit(HitPawn, Cast<UPrimitiveComponent>(HitPawn->GetRootComponent()), ContactLocation, SurfaceNormal);
+	PawnHit.ImpactPoint = HitAxisPoint + SurfaceNormal * HitRadius;
 	PawnHit.bBlockingHit = true;
 	HandleImpact(PawnHit);
 	return true;
@@ -216,6 +236,11 @@ void ANetProjectile::HandleImpact(const FHitResult& ImpactResult)
 	}
 	bHasImpacted = true;
 
+	if (GetNetMode() != NM_DedicatedServer)
+	{
+		ReceiveImpact(ImpactResult);
+	}
+
 	if (bCosmetic)
 	{
 		const APawn* ShooterPawn = GetInstigator();
@@ -237,7 +262,7 @@ void ANetProjectile::HandleImpact(const FHitResult& ImpactResult)
 	if (TargetAbilitySystem && LauncherData && LauncherData->DamageEffectClass)
 	{
 		FGameplayEffectContextHandle EffectContext = TargetAbilitySystem->MakeEffectContext();
-		EffectContext.AddInstigator(GetInstigator(), this);
+		EffectContext.AddInstigator(CreditedActor, this);
 		EffectContext.AddHitResult(ImpactResult);
 
 		const FGameplayEffectSpecHandle DamageSpec = TargetAbilitySystem->MakeOutgoingSpec(LauncherData->DamageEffectClass, 1.f, EffectContext);

@@ -1,0 +1,6 @@
+{
+  "SW_TankEngine": 0.3523,
+  "SW_TankFire": 1.0,
+  "SW_TankShellImpactWorld": 0.7721,
+  "SW_TankShellImpactTank": 0.855
+}

@@ -1,0 +1,16 @@
+{
+  "folder": "/Game/TEST/Tank/FX/HealCross",
+  "motion": { "turnsPerSecond": 0.2, "bobHeight": 8, "bobPerSecond": 0.5 },
+  "cross": {
+    "span": 120, "armWidth": 42, "thickness": 26, "bevel": 6, "hoverHeight": 75, "tiltDegrees": 18,
+    "colour": [0.035, 0.72, 0.1], "glow": 0.35, "roughness": 0.55
+  },
+  "ring": { "radius": 90, "width": 14, "height": 10, "bevel": 3, "lift": 1, "dashes": 6, "gapDegrees": 20, "turnsPerSecond": -0.1 },
+  "groundGlow": { "radius": 72, "height": 3, "colour": [0.1, 1.0, 0.3], "glow": 1.4, "opacity": 0.32 },
+  "particleLifeSeconds": 86400,
+  "motes": {
+    "name": "Motes", "template": "Fountain", "spawnRate": 7, "lifetime": [1.0, 1.4], "speed": [45, 75],
+    "color": [0.5, 4.0, 1.1, 1.0], "spriteSize": [8, 13], "sphereRadius": 55,
+    "coneAxis": [0, 0, 1], "coneAngle": 10, "gravity": [0, 0, 0], "drag": 0.25
+  }
+}

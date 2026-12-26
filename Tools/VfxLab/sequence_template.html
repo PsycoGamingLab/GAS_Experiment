@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Carro: sparizione e ricomparsa</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; display: flex; flex-direction: column; height: 100vh; font: 14px/1.4 system-ui, sans-serif; background: #15171a; color: #d7dade; }
+  header { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 10px 14px; }
+  button { font: inherit; color: inherit; background: #2b3037; border: 1px solid #3b4149; border-radius: 5px; padding: 6px 10px; cursor: pointer; }
+  #stage { flex: 1; min-height: 0; }
+  canvas { width: 100%; height: 100%; display: block; }
+  footer { padding: 6px 14px 10px; color: #9aa1a9; }
+  output { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<header>
+  <strong>Carro: sparizione e ricomparsa</strong>
+  <button id="pause">Pausa</button>
+  <button id="view"></button>
+  <label>Velocità <input id="speed" type="range" min="0.25" max="1" step="0.75" value="1"> <output id="speedValue">1x</output></label>
+  <output id="status"></output>
+</header>
+<div id="stage"><canvas id="canvas"></canvas></div>
+<footer>Anteprima approssimata: sprite morbidi, senza materiali, luci, bloom né dissolvenza dello schermo di Unreal. Il carro è un blocco grigio di 220 x 160 x 100 cm. Rotella del mouse: zoom.</footer>
+<script>
+"use strict";
+const Effects = /*__EFFECTS__*/null;
+/*__CORE__*/
+
+const VanishAt = 0.8;          // The tank stands still first.
+const AppearAt = VanishAt + 2; // About 1 s of effect, then about 1 s of empty ground.
+const LoopSeconds = AppearAt + 1.6;
+const Views = {
+  game: { pitch: 1.45, distance: 1800, label: "Vista: camera di gioco (passa a tre quarti)" },
+  threeQuarter: { pitch: 0.7, distance: 1000, label: "Vista: tre quarti (passa a camera di gioco)" }
+};
+const Canvas = document.getElementById("canvas");
+const Context = Canvas.getContext("2d");
+const Camera = { yaw: -1.2, pitch: 0, distance: 0 };
+let ViewName = "game", Particles = [], Time = 0, bPaused = false, Speed = 1;
+
+function SetView(Name) {
+  ViewName = Name;
+  Object.assign(Camera, { pitch: Views[Name].pitch, distance: Views[Name].distance });
+  document.getElementById("view").textContent = Views[Name].label;
+}
+
+function Step(DeltaTime) {
+  [VanishAt, AppearAt].forEach((Start, EffectIndex) => {
+    const Effect = Effects[EffectIndex];
+    const SpawnTime = Start + (Effect.preview.tank.particleStart || 0);
+    if (Time <= SpawnTime && SpawnTime < Time + DeltaTime) {
+      for (const Emitter of Effect.emitters) for (let Index = 0; Index < Emitter.spawnCount; Index++) Particles.push(MakeParticle(Emitter, [0, 0, 0]));
+    }
+  });
+  Particles = AdvanceParticles(Particles, DeltaTime);
+  Time += DeltaTime;
+  if (Time >= LoopSeconds) { Time = 0; Particles = []; }
+}
+
+function Draw() {
+  const [Vanish, Appear] = Effects.map(Effect => Effect.preview.tank);
+  const Scale = Time >= AppearAt ? TankScaleAt(Appear.scaleKeys, Time - AppearAt) : TankScaleAt(Vanish.scaleKeys, Time - VanishAt);
+  DrawTankScene(Context, Canvas, Camera, Particles, Scale, Vanish.originHeight || 90);
+  const Phase = Time < VanishAt ? "carro fermo" : Time >= AppearAt ? `ricomparsa ${(Time - AppearAt).toFixed(2)} s` : `sparizione ${(Time - VanishAt).toFixed(2)} s`;
+  document.getElementById("status").textContent = `${Phase} · ${Particles.length} particelle`;
+}
+
+document.getElementById("pause").onclick = Event => { bPaused = !bPaused; Event.target.textContent = bPaused ? "Riproduci" : "Pausa"; };
+document.getElementById("view").onclick = () => SetView(ViewName === "game" ? "threeQuarter" : "game");
+document.getElementById("speed").oninput = Event => { Speed = Number(Event.target.value); document.getElementById("speedValue").textContent = `${Speed}x`; };
+Canvas.onwheel = Event => { Event.preventDefault(); Camera.distance = Math.max(300, Camera.distance * Math.exp(Event.deltaY * 0.001)); };
+const Resize = () => { Canvas.width = Canvas.clientWidth * devicePixelRatio; Canvas.height = Canvas.clientHeight * devicePixelRatio; };
+addEventListener("resize", Resize); SetView("game"); Resize();
+let LastTime = performance.now();
+requestAnimationFrame(function Frame(Now) {
+  const DeltaTime = Math.min((Now - LastTime) / 1000, 1 / 20) * Speed; LastTime = Now;
+  if (!bPaused && DeltaTime > 0) Step(DeltaTime);
+  Draw(); requestAnimationFrame(Frame);
+});
+</script>
+</body>
+</html>

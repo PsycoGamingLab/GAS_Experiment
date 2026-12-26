@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VFX Lab</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; display: flex; height: 100vh; font: 13px/1.4 system-ui, sans-serif; background: #15171a; color: #d7dade; }
+  #stage { flex: 1; min-width: 0; position: relative; }
+  canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+  #status { position: absolute; left: 12px; bottom: 10px; color: #8d949c; pointer-events: none; }
+  aside { width: 300px; overflow-y: auto; padding: 14px; box-sizing: border-box; background: #1c1f23; border-left: 1px solid #2c3036; }
+  h1 { font-size: 15px; margin: 0 0 2px; overflow-wrap: anywhere; }
+  h2 { font-size: 13px; margin: 18px 0 6px; padding-top: 10px; border-top: 1px solid #2c3036; }
+  p { margin: 4px 0 10px; color: #9aa1a9; }
+  .row { display: grid; grid-template-columns: 96px 1fr 52px; gap: 8px; align-items: center; margin: 5px 0; }
+  .row input { width: 100%; min-width: 0; }
+  .row output { text-align: right; font-variant-numeric: tabular-nums; }
+  button { font: inherit; color: inherit; background: #2b3037; border: 1px solid #3b4149; border-radius: 5px; padding: 6px 10px; cursor: pointer; }
+  button:hover { background: #363c45; }
+  .warn { color: #e8b860; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="view"></canvas><div id="status"></div></div>
+<aside>
+  <h1 id="title"></h1>
+  <p id="notes"></p>
+  <button id="pause">Pause</button> <button id="copy">Copy JSON</button>
+  <div id="warnings"></div>
+  <div id="controls"></div>
+</aside>
+<script>
+"use strict";
+// Filled in by build_vfx.py. Units match Unreal: centimetres, seconds, X forward, Z up.
+const Spec = /*__SPEC__*/null;
+const SourceSpec = /*__SOURCE_SPEC__*/null;
+const InitialSpec = JSON.parse(JSON.stringify(Spec));
+const Preview = Object.assign({ loopSeconds: 1.5, cameraDistance: 300, moveSpeed: 0 }, Spec.preview || {});
+const Canvas = document.getElementById("view");
+const Context = Canvas.getContext("2d");
+const Camera = { yaw: -1.2, pitch: 0.3, distance: Preview.cameraDistance };
+let Particles = [], LoopTime = 0, bPaused = false, SpawnDebt = [];
+
+/*__CORE__*/
+
+// Set when the spec has preview.tank: the particles start later than the tank's scale animation.
+const Tank = Preview.tank ? Object.assign({ originHeight: 90, particleStart: 0 }, Preview.tank) : null;
+const ParticleStart = Tank ? Tank.particleStart : 0;
+if (Tank) document.getElementById("status").style.color = "#1c1f23";
+
+function EmitterOrigin() {
+  const Travel = Preview.moveSpeed * Preview.loopSeconds;
+  return [Preview.moveSpeed * LoopTime - Travel / 2, 0, 0];
+}
+
+function Spawn(Emitter) {
+  Particles.push(MakeParticle(Emitter, EmitterOrigin()));
+}
+
+function Step(DeltaTime) {
+  const bBurstNow = LoopTime <= ParticleStart && ParticleStart < LoopTime + DeltaTime;
+  Spec.emitters.forEach((Emitter, EmitterIndex) => {
+    if (Emitter.spawnCount !== undefined) {
+      if (bBurstNow) for (let Index = 0; Index < Emitter.spawnCount; Index++) Spawn(Emitter);
+    } else if (LoopTime >= ParticleStart) {
+      SpawnDebt[EmitterIndex] = (SpawnDebt[EmitterIndex] || 0) + Emitter.spawnRate * DeltaTime;
+      while (SpawnDebt[EmitterIndex] >= 1) { Spawn(Emitter); SpawnDebt[EmitterIndex]--; }
+    }
+  });
+  Particles = AdvanceParticles(Particles, DeltaTime);
+  LoopTime += DeltaTime;
+  if (LoopTime >= Preview.loopSeconds) { LoopTime = 0; }
+}
+
+const Project = Point => ProjectPoint(Point, Camera, Canvas);
+
+function DrawGrid() {
+  Context.strokeStyle = "#2a2f35"; Context.lineWidth = 1;
+  for (let Line = -200; Line <= 200; Line += 50) {
+    for (const [Start, End] of [[[Line, -200, -50], [Line, 200, -50]], [[-200, Line, -50], [200, Line, -50]]]) {
+      const P = Project(Start), Q = Project(End);
+      if (P.Depth < 5 || Q.Depth < 5) continue;
+      Context.beginPath(); Context.moveTo(P.x, P.y); Context.lineTo(Q.x, Q.y); Context.stroke();
+    }
+  }
+}
+
+function Draw() {
+  if (Tank) {
+    DrawTankScene(Context, Canvas, Camera, Particles, TankScaleAt(Tank.scaleKeys, LoopTime), Tank.originHeight);
+  } else {
+    Context.globalCompositeOperation = "source-over";
+    Context.fillStyle = "#111316"; Context.fillRect(0, 0, Canvas.width, Canvas.height);
+    DrawGrid();
+    const Sorted = Particles.map(Particle => ({ Particle, Point: Project(Particle.Position) })).filter(E => E.Point.Depth > 5).sort((L, R) => R.Point.Depth - L.Point.Depth);
+    for (const { Particle, Point } of Sorted) DrawParticle(Context, Particle, Point, Project);
+  }
+  document.getElementById("status").textContent = `${Particles.length} particles · ${LoopTime.toFixed(2)} s · drag to orbit, wheel to zoom`;
+}
+
+// Rebuilds a spec that build_vfx.py accepts: what the source sets, plus what the sliders changed.
+function ExportSpec() {
+  const Exported = JSON.parse(JSON.stringify(SourceSpec));
+  Exported.emitters.forEach((Emitter, Index) => {
+    for (const [Key, Value] of Object.entries(Spec.emitters[Index])) {
+      if (JSON.stringify(Value) === JSON.stringify(InitialSpec.emitters[Index][Key])) continue;
+      Emitter[Key] = Key === "spriteSize" && Emitter.template === "Fountain" ? Value.map(Pair => Pair[0]) : Value;
+    }
+  });
+  return JSON.stringify(Exported, null, 2);
+}
+
+function AddSlider(Parent, Label, Low, High, StepSize, Get, Set) {
+  const Row = document.createElement("label"); Row.className = "row";
+  const Name = document.createElement("span"); Name.textContent = Label;
+  const Input = document.createElement("input"); const Output = document.createElement("output");
+  Object.assign(Input, { type: "range", min: Math.min(Low, Get()), max: Math.max(High, Get()), step: StepSize, value: Get() });
+  Output.textContent = Get();
+  Input.oninput = () => { Set(Number(Input.value)); Output.textContent = Input.value; };
+  Row.append(Name, Input, Output); Parent.append(Row);
+}
+
+function BuildControls() {
+  const Root = document.getElementById("controls");
+  for (const Emitter of Spec.emitters) {
+    const Heading = document.createElement("h2"); Heading.textContent = `${Emitter.name} (${Emitter.template})`; Root.append(Heading);
+    if (Emitter.spawnCount !== undefined) AddSlider(Root, "Spawn count", 0, 200, 1, () => Emitter.spawnCount, V => Emitter.spawnCount = V);
+    else AddSlider(Root, "Spawn rate", 0, 400, 5, () => Emitter.spawnRate, V => Emitter.spawnRate = V);
+    const Range = (Label, Pair, High, StepSize) => ["min", "max"].forEach((Suffix, Index) => AddSlider(Root, `${Label} ${Suffix}`, 0, High, StepSize, () => Pair[Index], V => Pair[Index] = V));
+    Range("Lifetime", Emitter.lifetime, 3, 0.01);
+    Range("Speed", Emitter.speed, 1500, 5);
+    if (Emitter.template === "Fountain") {
+      [0, 1].forEach(Index => AddSlider(Root, `Size ${Index ? "max" : "min"}`, 1, 150, 1, () => Emitter.spriteSize[Index][0], V => Emitter.spriteSize[Index] = [V, V]));
+    } else {
+      ["Width", "Length"].forEach((Label, Axis2) => [0, 1].forEach(Index => AddSlider(Root, `${Label} ${Index ? "max" : "min"}`, 1, 150, 1, () => Emitter.spriteSize[Index][Axis2], V => Emitter.spriteSize[Index][Axis2] = V)));
+    }
+    AddSlider(Root, "Cone angle", 0, 360, 1, () => Emitter.coneAngle, V => Emitter.coneAngle = V);
+    AddSlider(Root, "Drag", 0, 10, 0.05, () => Emitter.drag, V => Emitter.drag = V);
+    AddSlider(Root, "Gravity Z", -980, 500, 10, () => Emitter.gravity[2], V => Emitter.gravity[2] = V);
+    if (Emitter.sphereRadius !== undefined) AddSlider(Root, "Radius", 0, 200, 1, () => Emitter.sphereRadius, V => Emitter.sphereRadius = V);
+    ["Red", "Green", "Blue", "Alpha"].forEach((Label, Index) => AddSlider(Root, Label, 0, Index < 3 ? 30 : 1, 0.05, () => Emitter.color[Index], V => Emitter.color[Index] = V));
+  }
+}
+
+document.getElementById("title").textContent = Spec.name;
+document.getElementById("notes").textContent = Spec.notes || "";
+if (Spec.emitters.some(Emitter => (Emitter.rawInputs || []).length)) {
+  const Warning = document.createElement("p"); Warning.className = "warn";
+  Warning.textContent = "This effect has rawInputs: they are applied in Unreal but not shown here.";
+  document.getElementById("warnings").append(Warning);
+}
+document.getElementById("pause").onclick = Event => { bPaused = !bPaused; Event.target.textContent = bPaused ? "Play" : "Pause"; };
+document.getElementById("copy").onclick = async Event => {
+  await navigator.clipboard.writeText(ExportSpec());
+  Event.target.textContent = "Copied"; setTimeout(() => Event.target.textContent = "Copy JSON", 1200);
+};
+Canvas.onpointerdown = Event => Canvas.setPointerCapture(Event.pointerId);
+Canvas.onpointermove = Event => {
+  if (!Event.buttons) return;
+  Camera.yaw -= Event.movementX * 0.008;
+  Camera.pitch = Math.max(-1.5, Math.min(1.5, Camera.pitch + Event.movementY * 0.008));
+};
+Canvas.onwheel = Event => { Event.preventDefault(); Camera.distance = Math.max(40, Camera.distance * Math.exp(Event.deltaY * 0.001)); };
+const Resize = () => { Canvas.width = Canvas.clientWidth * devicePixelRatio; Canvas.height = Canvas.clientHeight * devicePixelRatio; };
+addEventListener("resize", Resize); Resize(); BuildControls();
+// Tank previews only: "#t=0.3" freezes the loop at that time, "&pitch=1.45&distance=1800" sets the camera.
+const Query = new URLSearchParams(location.hash.slice(1));
+if (Tank) {
+  if (Query.has("pitch")) Camera.pitch = Number(Query.get("pitch"));
+  if (Query.has("distance")) Camera.distance = Number(Query.get("distance"));
+  if (Query.has("t")) {
+    const Target = Number(Query.get("t"));
+    while (LoopTime < Target - 1e-6) Step(Math.min(1 / 240, Target - LoopTime));
+    bPaused = true; document.getElementById("pause").textContent = "Play";
+  }
+  addEventListener("hashchange", () => location.reload());
+}
+let LastTime = performance.now();
+requestAnimationFrame(function Frame(Now) {
+  const DeltaTime = Math.min((Now - LastTime) / 1000, 1 / 20); LastTime = Now;
+  if (!bPaused && DeltaTime > 0) Step(DeltaTime);
+  Draw(); requestAnimationFrame(Frame);
+});
+</script>
+</body>
+</html>

@@ -8,6 +8,7 @@
 class UCommonActivatableWidgetStack;
 class UCommonButtonBase;
 class UCommonTextBlock;
+class UNetPlayModeWidget;
 class UNetRoomBrowserWidget;
 class UNetSessionSubsystem;
 
@@ -28,6 +29,10 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category = "NetFramework|UI|MainMenu")
 	TSubclassOf<UNetRoomBrowserWidget> RoomBrowserClass;
+
+	// Screen opened by Quick Play
+	UPROPERTY(EditDefaultsOnly, Category = "NetFramework|UI|MainMenu")
+	TSubclassOf<UNetPlayModeWidget> PlayModeClass;
 
 	UPROPERTY(BlueprintReadOnly, Category = "NetFramework|UI|MainMenu", meta = (BindWidget))
 	TObjectPtr<UCommonButtonBase> CreateButton;
@@ -58,6 +63,7 @@ protected:
 private:
 	void HandleCreateClicked();
 	void HandleFindRoomsClicked();
+	void HandleQuickPlayClicked();
 	void HandleQuitClicked();
 	void HandleDisplayedScreenChanged(UCommonActivatableWidget* DisplayedScreen);
 	void RefreshFromSessionState();

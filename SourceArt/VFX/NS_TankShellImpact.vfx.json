@@ -1,0 +1,48 @@
+{
+  "name": "NS_TankShellImpact",
+  "folder": "/Game/TEST/Tank/FX",
+  "allowUpdate": false,
+  "notes": "One-shot shell impact (wall, ground, tank). Spawn at the hit point with X along the hit normal. 52 particles.",
+  "preview": { "loopSeconds": 1.2, "cameraDistance": 650 },
+  "emitters": [
+    {
+      "name": "Flash",
+      "template": "DirectionalBurst",
+      "spawnCount": 10,
+      "lifetime": [0.07, 0.13],
+      "speed": [40, 160],
+      "color": [25, 8, 1.5, 1],
+      "spriteSize": [[35, 55], [60, 100]],
+      "coneAxis": [1, 0, 0],
+      "coneAngle": 120,
+      "gravity": [0, 0, 0],
+      "drag": 1
+    },
+    {
+      "name": "Sparks",
+      "template": "DirectionalBurst",
+      "spawnCount": 30,
+      "lifetime": [0.18, 0.45],
+      "speed": [300, 750],
+      "color": [22, 8, 1.2, 1],
+      "spriteSize": [[5, 20], [8, 40]],
+      "coneAxis": [1, 0, 0],
+      "coneAngle": 130,
+      "gravity": [0, 0, -980],
+      "drag": 2
+    },
+    {
+      "name": "Smoke",
+      "template": "DirectionalBurst",
+      "spawnCount": 12,
+      "lifetime": [0.45, 0.75],
+      "speed": [60, 190],
+      "color": [0.45, 0.42, 0.38, 0.55],
+      "spriteSize": [[38, 40], [62, 66]],
+      "coneAxis": [1, 0, 0],
+      "coneAngle": 110,
+      "gravity": [0, 0, 40],
+      "drag": 3
+    }
+  ]
+}

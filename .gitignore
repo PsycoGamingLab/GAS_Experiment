@@ -77,3 +77,4 @@ DerivedDataCache/*
 # Local AI/agent rules and architecture notes (not shared in the repository for now)
 AGENTS.md
 docs/**/*.md
+.claude/

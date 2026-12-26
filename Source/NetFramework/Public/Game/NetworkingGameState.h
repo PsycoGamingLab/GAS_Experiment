@@ -50,6 +50,10 @@ class NETFRAMEWORK_API ANetworkingGameState : public AGameState
 	UPROPERTY(EditAnywhere)
 	float CountdownDuration;
 
+	// Players the room waits for before the match can start. Zero: no fixed number
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "NetFramework|Room")
+	int32 RequiredPlayers = 0;
+
 	virtual void AddPlayerState(APlayerState* PlayerState) override;
 	virtual void RemovePlayerState(APlayerState* PlayerState) override;
 	

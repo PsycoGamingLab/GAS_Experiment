@@ -1,0 +1,20 @@
+{
+  "name": "NS_TankShellTrail",
+  "folder": "/Game/TEST/Tank/FX",
+  "allowUpdate": false,
+  "notes": "Values read back from the approved asset of 2026-12-24. The preview moves the emitter to show the trail; in game the shell does.",
+  "preview": { "loopSeconds": 1.0, "cameraDistance": 420, "moveSpeed": 400 },
+  "emitters": [
+    {
+      "name": "Smoke",
+      "template": "Fountain",
+      "spawnRate": 200,
+      "lifetime": [0.25, 0.5],
+      "speed": [20, 20],
+      "color": [0.45, 0.42, 0.38, 0.5],
+      "spriteSize": [14, 28],
+      "sphereRadius": 4,
+      "gravity": [0, 0, 40]
+    }
+  ]
+}

@@ -7,6 +7,7 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "NetSessionSubsystem.h"
 #include "NetSessionTags.h"
+#include "UI/NetPlayModeWidget.h"
 #include "UI/NetRoomBrowserWidget.h"
 #include "UI/NetSessionUIText.h"
 #include "Widgets/CommonActivatableWidgetContainer.h"
@@ -24,12 +25,12 @@ void UNetMainMenuWidget::NativeOnInitialized()
 
 	CreateButton->OnClicked().AddUObject(this, &ThisClass::HandleCreateClicked);
 	FindRoomsButton->OnClicked().AddUObject(this, &ThisClass::HandleFindRoomsClicked);
+	QuickPlayButton->OnClicked().AddUObject(this, &ThisClass::HandleQuickPlayClicked);
 	QuitButton->OnClicked().AddUObject(this, &ThisClass::HandleQuitClicked);
 
 	ScreenStack->OnDisplayedWidgetChanged().AddUObject(this, &ThisClass::HandleDisplayedScreenChanged);
 
-	// Quick Play and Options are not available yet.
-	QuickPlayButton->SetIsEnabled(false);
+	// Options are not available yet.
 	OptionsButton->SetIsEnabled(false);
 }
 
@@ -90,6 +91,15 @@ void UNetMainMenuWidget::HandleFindRoomsClicked()
 	}
 }
 
+void UNetMainMenuWidget::HandleQuickPlayClicked()
+{
+	if (ensureMsgf(PlayModeClass, TEXT("PlayModeClass is not set on %s"), *GetClass()->GetName()))
+	{
+		StatusText->SetText(FText::GetEmpty());
+		ScreenStack->AddWidget<UNetPlayModeWidget>(PlayModeClass);
+	}
+}
+
 void UNetMainMenuWidget::HandleQuitClicked()
 {
 	UKismetSystemLibrary::QuitGame(this, GetOwningPlayer(), EQuitPreference::Quit, false);
@@ -102,8 +112,11 @@ void UNetMainMenuWidget::HandleDisplayedScreenChanged(UCommonActivatableWidget* 
 
 void UNetMainMenuWidget::RefreshFromSessionState()
 {
-	const bool bCanRequest = SessionSubsystem && SessionSubsystem->GetSessionState() == NetSessionTags::State_Idle;
+	// Quick match passes through idle between its steps
+	const bool bCanRequest = SessionSubsystem && SessionSubsystem->GetSessionState() == NetSessionTags::State_Idle
+		&& !SessionSubsystem->IsQuickMatchActive();
 	CreateButton->SetIsEnabled(bCanRequest);
+	QuickPlayButton->SetIsEnabled(bCanRequest);
 	FindRoomsButton->SetIsEnabled(bCanRequest);
 }
 
@@ -114,6 +127,8 @@ void UNetMainMenuWidget::HandleSessionStateChanged(FGameplayTag OldState, FGamep
 
 void UNetMainMenuWidget::HandleSessionFailed(FGameplayTag Operation, FGameplayTag Error, const FString& BackendDetail)
 {
+	// Quick match is already over here, while the last state change came before that
+	RefreshFromSessionState();
 	StatusText->SetText(NetSessionUIText::GetFailureText(Error));
 }
 

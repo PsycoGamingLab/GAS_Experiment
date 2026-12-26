@@ -6,6 +6,8 @@
 #include "GameFramework/GameMode.h"
 #include "NetworkGameMode.generated.h"
 
+class UMatchPlaylistData;
+class UMatchPlaylistSubsystem;
 class UPawnData;
 
 /**
@@ -31,7 +33,25 @@ public:
 	UFUNCTION(BlueprintCallable,Category="NetFramework|Game|NetworkGameMode")
 	bool IsPawnDataSelectable(const UPawnData* PawnData) const;
 
+	// True when enough players are here to leave for the match. Always true in a room without a playlist
+	virtual bool HasRequiredPlayers();
+
+	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
+	virtual void InitGameState() override;
+	virtual void PostSeamlessTravel() override;
+	virtual void HandleDisconnect(UWorld* InWorld, UNetDriver* NetDriver) override;
+
 protected:
+	// Whether quick match and the room browser can bring new players into this map
+	virtual bool AcceptsNewPlayers() const { return true; }
+
+	UMatchPlaylistSubsystem* GetPlaylistSubsystem() const;
+
+	// Null in a room without a playlist
+	const UMatchPlaylistData* GetActivePlaylist() const;
+
+	void SetRoomJoinable(bool bJoinable) const;
+
 	// Uses the PawnClass of the PawnData selected in the PlayerState (copied through seamless travel via CopyProperties)
 	virtual UClass* GetDefaultPawnClassForController_Implementation(AController* InController) override;
 	virtual void GetSeamlessTravelActorList(bool bToTransition, TArray<AActor*>& ActorList) override;

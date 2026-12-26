@@ -9,7 +9,7 @@
 /**
  * 
  */
-// NetFrameworkSettings.h — UDeveloperSettings, visibile in Project Settings > Plugins > NetFramework
+// NetFrameworkSettings.h — UDeveloperSettings, shown in Project Settings > Plugins > NetFramework
 UCLASS(config = EditorPerProjectUserSettings, defaultconfig, meta = (DisplayName = "NetFramework"))
 class NETFRAMEWORK_API UNetFrameworkSettings : public UDeveloperSettings
 {

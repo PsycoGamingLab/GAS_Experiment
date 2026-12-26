@@ -15,6 +15,7 @@ UNetCharacterSelectWidget::UNetCharacterSelectWidget(const FObjectInitializer& O
 	: Super(ObjectInitializer)
 {
 	TeamStatusFormat = LOCTEXT("TeamStatusFormat", "SQUADRA: {ReadyCount} / {PlayerCount} PRONTI");
+	RequiredPlayersFormat = LOCTEXT("RequiredPlayersFormat", "Players {Current}/{Required}");
 	ChoosingStatus = LOCTEXT("ChoosingStatus", "Sta scegliendo...");
 	ReadyStatus = LOCTEXT("ReadyStatus", "Pronto");
 }
@@ -132,6 +133,19 @@ void UNetCharacterSelectWidget::RefreshTexts()
 		FormatArguments.Add(TEXT("ReadyCount"), ReadyCount);
 		FormatArguments.Add(TEXT("PlayerCount"), PlayerCount);
 		TeamStatusText->SetText(FText::Format(TeamStatusFormat, FormatArguments));
+	}
+
+	if (RequiredPlayersText)
+	{
+		const bool bHasRequiredCount = LobbyGameState->RequiredPlayers > 0;
+		RequiredPlayersText->SetVisibility(bHasRequiredCount ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+		if (bHasRequiredCount)
+		{
+			FFormatNamedArguments RoomArguments;
+			RoomArguments.Add(TEXT("Current"), PlayerCount);
+			RoomArguments.Add(TEXT("Required"), LobbyGameState->RequiredPlayers);
+			RequiredPlayersText->SetText(FText::Format(RequiredPlayersFormat, RoomArguments));
+		}
 	}
 
 	const APlayerController* LocalPlayerOwner = GetOwningPlayer();

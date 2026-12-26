@@ -36,6 +36,11 @@ public:
 protected:
 	virtual void BeginPlay() override;
 
+	// Cosmetic only, for effects and sounds: runs once on each machine that sees this copy hit something.
+	// On the shooting client it is a prediction the server may not confirm. EV-17
+	UFUNCTION(BlueprintImplementableEvent, Category = "NetCombat|Projectile", meta = (DisplayName = "On Impact"))
+	void ReceiveImpact(const FHitResult& ImpactResult);
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NetCombat|Projectile")
 	TObjectPtr<USphereComponent> CollisionSphere;
 
@@ -49,6 +54,10 @@ private:
 	// Set on the server and on the cosmetic copy only
 	UPROPERTY(Transient)
 	TObjectPtr<const UNetProjectileLauncherData> LauncherData;
+
+	// Used by the server: keeps the credit of the shot when the shooter's pawn is gone before the hit
+	UPROPERTY(Transient)
+	TObjectPtr<AActor> CreditedActor;
 
 	bool bCosmetic = false;
 	bool bHasImpacted = false;

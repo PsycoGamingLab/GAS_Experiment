@@ -1,0 +1,20 @@
+{
+  "name": "NS_TankMuzzleFlash",
+  "folder": "/Game/TEST/Tank/FX",
+  "allowUpdate": false,
+  "notes": "Values read back from the approved asset of 2026-12-24. Speed and drag are the engine template's, approximated in the preview. That asset was built from another template (its velocity module is AddVelocityInCone), so use this spec as a starting point for new effects, not to update it.",
+  "preview": { "loopSeconds": 0.8, "cameraDistance": 260 },
+  "emitters": [
+    {
+      "name": "DirectionalBurst",
+      "template": "DirectionalBurst",
+      "spawnCount": 30,
+      "lifetime": [0.06, 0.18],
+      "color": [25, 8, 1.5, 1],
+      "spriteSize": [[10, 25], [22, 60]],
+      "coneAxis": [1, 0, 0],
+      "coneAngle": 35,
+      "gravity": [0, 0, 0]
+    }
+  ]
+}
